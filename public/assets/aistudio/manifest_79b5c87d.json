@@ -1,0 +1,32 @@
+{
+  "manifest_version": 3,
+  "name": "Meta Auto Batch Creator Pro",
+  "version": "4.0",
+  "description": "Auto account creator with cookie auto-clear and batch email export",
+  "permissions": [
+    "activeTab", 
+    "scripting", 
+    "storage", 
+    "tabs",
+    "cookies",
+    "browsingData"
+  ],
+  "host_permissions": ["<all_urls>"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*.meta.com/*",
+        "*://*.facebook.com/*",
+        "*://*.meta.ai/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_end"
+    }
+  ]
+}

@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Earning Z • Admin Panel</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #111827;
+      --card2: #1e293b;
+      --border: #263348;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --green: #10b981;
+      --red: #ef4444;
+      --blue: #3b82f6;
+      --amber: #f59e0b;
+      --teal: #14b8a6;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 40px; }
+    header {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(11, 17, 32, 0.94); backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border); padding: 14px 16px;
+    }
+    .header-inner { max-width: 960px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand h1 { font-size: 18px; font-weight: 800; letter-spacing: 0.3px; }
+    .badge {
+      font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+      background: rgba(16, 185, 129, 0.16); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+    .badge.err { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border-color: rgba(239, 68, 68, 0.4); }
+    .container { max-width: 960px; margin: 18px auto 0; padding: 0 14px; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+    .tab-btn {
+      flex: 1; min-width: 110px; padding: 11px 14px; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--card); color: var(--muted); font-size: 13px; font-weight: 700; cursor: pointer; transition: 0.15s;
+    }
+    .tab-btn.active { background: var(--blue); color: #fff; border-color: var(--blue); }
+    .section { display: none; }
+    .section.active { display: block; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 16px; margin-bottom: 16px;
+    }
+    .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+    .card-title { font-size: 15px; font-weight: 800; color: #e2e8f0; }
+    .card-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .quick-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn-sm {
+      padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--card2); color: var(--text); font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .btn-sm.green { background: rgba(16,185,129,0.18); border-color: rgba(16,185,129,0.45); color: #34d399; }
+    .btn-sm.red { background: rgba(239,68,68,0.18); border-color: rgba(239,68,68,0.45); color: #fca5a5; }
+    .switch-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+    .switch-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      background: var(--card2); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px;
+    }
+    .switch-info { display: flex; flex-direction: column; gap: 2px; }
+    .switch-label { font-size: 13.5px; font-weight: 700; color: #f8fafc; }
+    .switch-desc { font-size: 11px; color: var(--muted); }
+    .toggle { position: relative; width: 48px; height: 26px; flex-shrink: 0; }
+    .toggle input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute; inset: 0; cursor: pointer; border-radius: 999px;
+      background: #475569; transition: 0.2s;
+    }
+    .slider::before {
+      content: ""; position: absolute; width: 20px; height: 20px; left: 3px; top: 3px;
+      background: #fff; border-radius: 50%; transition: 0.2s;
+    }
+    .toggle input:checked + .slider { background: var(--green); }
+    .toggle input:checked + .slider::before { transform: translateX(22px); }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+    .field label { font-size: 12px; font-weight: 700; color: var(--muted); }
+    .field input, .field textarea {
+      width: 100%; background: var(--card2); border: 1px solid var(--border); color: var(--text);
+      border-radius: 10px; padding: 10px 12px; font-size: 13.5px; outline: none;
+    }
+    .field input:focus, .field textarea:focus { border-color: var(--blue); }
+    .field textarea { min-height: 76px; resize: vertical; }
+    .btn-primary {
+      width: 100%; padding: 13px 16px; border: none; border-radius: 12px;
+      background: linear-gradient(135deg, #2563eb, #1d4ed8); color: #fff;
+      font-size: 14px; font-weight: 800; cursor: pointer; transition: 0.15s;
+    }
+    .btn-primary:hover { filter: brightness(1.08); }
+    .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-danger {
+      width: 100%; padding: 11px 16px; border: 1px solid rgba(239,68,68,0.45); border-radius: 12px;
+      background: rgba(239,68,68,0.16); color: #fca5a5; font-size: 13.5px; font-weight: 700; cursor: pointer; margin-top: 10px;
+    }
+    .notice-box {
+      background: rgba(245,158,11,0.1); border: 1px solid rgba(245,158,11,0.35);
+      border-radius: 12px; padding: 12px; margin-bottom: 14px; font-size: 13px;
+    }
+    .user-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      background: var(--card2); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; margin-bottom: 10px;
+    }
+    .user-meta { display: flex; flex-direction: column; gap: 3px; }
+    .user-name { font-size: 14px; font-weight: 700; }
+    .user-sub { font-size: 12px; color: var(--muted); word-break: break-all; }
+    .toast {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+      background: #10b981; color: #052e16; font-weight: 800; font-size: 13px;
+      padding: 10px 18px; border-radius: 999px; box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+      opacity: 0; pointer-events: none; transition: 0.25s; z-index: 99;
+    }
+    .toast.show { opacity: 1; }
+    .toast.error { background: #ef4444; color: #fff; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="brand">
+      <span style="font-size:22px;">⚡</span>
+      <div>
+        <h1>Smart Earning Z • Admin Panel</h1>
+        <div style="font-size:11px;color:var(--muted);">Direct Control • All Options Free & Unlimited</div>
+      </div>
+    </div>
+    <span id="connStatus" class="badge">Connecting...</span>
+  </div>
+</header>
+
+<div class="container">
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('controls', this)">🎛️ Controls & Update</button>
+    <button class="tab-btn" onclick="switchTab('notice', this)">📢 Notice</button>
+    <button class="tab-btn" onclick="switchTab('users', this)">👥 Users (<span id="userCountBadge">0</span>)</button>
+  </div>
+
+  <!-- TAB 1: CONTROLS & FORCE UPDATE -->
+  <div id="tab-controls" class="section active">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">🔴 Master Controls</div>
+          <div class="card-sub">এক ক্লিকে পুরো অ্যাপ বা সব কাজ ON/OFF করুন</div>
+        </div>
+        <div class="quick-btns">
+          <button class="btn-sm green" onclick="setAllSwitches(true)">✅ সব ON</button>
+          <button class="btn-sm red" onclick="setAllSwitches(false)">⛔ সব কাজ OFF</button>
+        </div>
+      </div>
+      <div class="switch-grid">
+        <div class="switch-row">
+          <div class="switch-info">
+            <span class="switch-label">Full App (পুরো অ্যাপ)</span>
+            <span class="switch-desc">OFF করলে পুরো অ্যাপ লক হয়ে যাবে</span>
+          </div>
+          <label class="toggle"><input type="checkbox" id="appEnabled" checked><span class="slider"></span></label>
+        </div>
+        <div class="switch-row">
+          <div class="switch-info">
+            <span class="switch-label">All Works Master (সব কাজ)</span>
+            <span class="switch-desc">OFF করলে সব কাজের অপশন বন্ধ থাকবে</span>
+          </div>
+          <label class="toggle"><input type="checkbox" id="allWorksEnabled" checked><span class="slider"></span></label>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">📘 Facebook & 🤖 AI Chat</div>
+          <div class="card-sub">Facebook এবং AI Chat আলাদাভাবে ON/OFF করুন</div>
+        </div>
+      </div>
+      <div class="switch-grid">
+        <div class="switch-row">
+          <div class="switch-info">
+            <span class="switch-label">Facebook Master</span>
+            <span class="switch-desc">Facebook সেকশন ON/OFF</span>
+          </div>
+          <label class="toggle"><input type="checkbox" id="workFacebookEnabled" checked><span class="slider"></span></label>
+        </div>
+        <div class="switch-row">
+          <div class="switch-info">
+            <span class="switch-label">Old Facebook</span>
+            <span class="switch-desc">Facebook Old অপশন</span>
+          </div>
+          <label class="toggle"><input type="checkbox" id="workFbOldEnabled" checked><span class="slider"></span></label>
+        </div>
+        <div class="switch-row">
+          <div class="switch-info">
+            <span class="switch-label">New Facebook</span>
+            <span class="switch-desc">Facebook New অপশন</span>
+          </div>
+          <label class="toggle"><input type="checkbox" id="workFbNewEnabled" checked><span class="slider"></span></label>
+        </div>
+        <div class="switch-row">
+          <div class="switch-info">
+            <span class="switch-label">AI Chat</span>
+            <span class="switch-desc">হেডারের AI Chat বাটন ও স্ক্রিন</span>
+          </div>
+          <label class="toggle"><input type="checkbox" id="workAiChatEnabled" checked><span class="slider"></span></label>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">⚡ META & IG (১ থেকে ৯ সব অপশন)</div>
+          <div class="card-sub">প্রতিটি অপশন আলাদাভাবে ON/OFF করুন (সব Free & Unlimited)</div>
+        </div>
+      </div>
+      <div class="switch-grid">
+        <div class="switch-row">
+          <div class="switch-info">
+            <span class="switch-label">1. Meta Work</span>
+            <span class="switch-desc">workMetaEnabled</span>
+          </div>
+          <label class="toggle"><input type="checkbox" id="workMetaEnabled" checked><span class="slider"></span></label>
+        </div>
+        <div class="switch-row">
+          <div class="switch-info">
+            <span class="switch-label">2. Meta to IG</span>
+            <span class="switch-desc">workInstagramEnabled</span>
+          </div>
+          <label class="toggle"><input type="checkbox" id="workInstagramEnabled" checked><span class="slider"></span></label>
+        </div>
+        <div class="switch-row">
+          <div class="switch-info">
+            <span class="switch-label">3. Meta AI</span>
+            <span class="switch-desc">workMetaAiEnabled</span>
+          </div>
+          <label class="toggle"><input type="checkbox" id="workMetaAiEnabled" checked><span class="slider"></span></label>
+        </div>
+        <div class="switch-row">
+          <div class="switch-info">
+            <span class="switch-label">4. Meta Creator</span>
+            <span class="switch-desc">workMetaCreatorEnabled</span>
+          </div>
+          <label class="toggle"><input type="checkbox" id="workMetaCreatorEnabled" checked><span class="slider"></span></label>
+        </div>
+        <div class="switch-row">
+          <div class="switch-info">
+            <span class="switch-label">5. Meta Ai Paid</span>
+            <span class="switch-desc">workMetaAiPaidEnabled</span>
+          </div>
+          <label class="toggle"><input type="checkbox" id="workMetaAiPaidEnabled" checked><span class="slider"></span></label>
+        </div>
+        <div class="switch-row">
+          <div class="switch-info">
+            <span class="switch-label">6. Number Meta V165</span>
+            <span class="switch-desc">workNumberMetaV165Enabled</span>
+          </div>
+          <label class="toggle"><input type="checkbox" id="workNumberMetaV165Enabled" checked><span class="slider"></span></label>
+        </div>
+        <div class="switch-row">
+          <div class="switch-info">
+            <span class="switch-label">7. META CREATE</span>
+            <span class="switch-desc">workMetaCreate7Enabled</span>
+          </div>
+          <label class="toggle"><input type="checkbox" id="workMetaCreate7Enabled" checked><span class="slider"></span></label>
+        </div>
+        <div class="switch-row">
+          <div class="switch-info">
+            <span class="switch-label">8. IG CREATE</span>
+            <span class="switch-desc">workIgCreate8Enabled</span>
+          </div>
+          <label class="toggle"><input type="checkbox" id="workIgCreate8Enabled" checked><span class="slider"></span></label>
+        </div>
+        <div class="switch-row">
+          <div class="switch-info">
+            <span class="switch-label">9. META CREATE X68</span>
+            <span class="switch-desc">workMetaCreateX68Enabled</span>
+          </div>
+          <label class="toggle"><input type="checkbox" id="workMetaCreateX68Enabled" checked><span class="slider"></span></label>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">💬 OFF Messages & Force Update</div>
+      </div>
+      <div class="form-grid">
+        <div class="field">
+          <label>App OFF Title</label>
+          <input type="text" id="appOffTitle" value="APP TEMPORARILY OFF" maxlength="120" />
+        </div>
+        <div class="field">
+          <label>Min App Version (Force Update)</label>
+          <input type="text" id="minAppVersion" value="1.0" placeholder="যেমন: 1.0 বা 2.0" maxlength="32" />
+        </div>
+      </div>
+      <div class="field">
+        <label>App OFF Message</label>
+        <textarea id="appOffMessage" maxlength="500">অ্যাডমিন সাময়িকভাবে অ্যাপটি বন্ধ রেখেছেন। চালু হলে অটোমেটিক খুলে যাবে।</textarea>
+      </div>
+      <div class="field">
+        <label>Work OFF Message</label>
+        <textarea id="workOffMessage" maxlength="500">এই কাজটি বর্তমানে অ্যাডমিন বন্ধ রেখেছেন।</textarea>
+      </div>
+      <div class="field">
+        <label>Update Message</label>
+        <textarea id="updateMessage" maxlength="500">অ্যাপের নতুন ভার্সন এসেছে! কাজ চালিয়ে যেতে অনুগ্রহ করে নতুন APK ডাউনলোড করে ইনস্টল করুন।</textarea>
+      </div>
+      <div class="field">
+        <label>Update APK Download URL (ঐচ্ছিক, https:// দিয়ে শুরু হতে হবে)</label>
+        <input type="url" id="updateUrl" placeholder="https://t.me/..." maxlength="500" />
+      </div>
+      <button id="btnSaveControl" class="btn-primary" onclick="saveControlSettings()">💾 Save All Controls & Update</button>
+    </div>
+  </div>
+
+  <!-- TAB 2: BROADCAST NOTICE -->
+  <div id="tab-notice" class="section">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">📢 Broadcast Notice</div>
+          <div class="card-sub">সব ইউজারের অ্যাপে ইনস্ট্যান্ট নোটিশ পাঠান</div>
+        </div>
+      </div>
+      <div id="activeNoticePreview" class="notice-box" style="display:none;"></div>
+      <div class="field">
+        <label>Notice Title</label>
+        <input type="text" id="noticeTitle" placeholder="যেমন: নতুন আপডেট!" maxlength="150" />
+      </div>
+      <div class="field">
+        <label>Notice Body</label>
+        <textarea id="noticeBody" placeholder="নোটিশের বিস্তারিত লিখুন..." maxlength="1000"></textarea>
+      </div>
+      <div class="field">
+        <label>Optional Link (https://...)</label>
+        <input type="url" id="noticeLink" placeholder="https://t.me/..." maxlength="500" />
+      </div>
+      <button id="btnSendNotice" class="btn-primary" onclick="sendNotice()">🚀 Send Broadcast Notice</button>
+      <button class="btn-danger" onclick="clearNotice()">🗑️ Stop / Hide Active Notice</button>
+    </div>
+  </div>
+
+  <!-- TAB 3: USERS -->
+  <div id="tab-users" class="section">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">👥 Registered Users</div>
+          <div class="card-sub">রিয়েল-টাইম ইউজার লিস্ট</div>
+        </div>
+        <button class="btn-sm" onclick="loadUsers()">🔄 Refresh</button>
+      </div>
+      <div class="field">
+        <input type="text" id="userSearch" placeholder="নাম বা Email দিয়ে খুঁজুন..." oninput="renderUsers()" />
+      </div>
+      <div id="usersList">Loading users...</div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+  import {
+    getFirestore, doc, setDoc, deleteDoc, collection, onSnapshot, getDocs, serverTimestamp
+  } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyA6_Vc_5934hrt2RPVTX6pMd2Qiw3m-_W8",
+    authDomain: "smart-earning-z-8e057.firebaseapp.com",
+    databaseURL: "https://smart-earning-z-8e057-default-rtdb.firebaseio.com",
+    projectId: "smart-earning-z-8e057",
+    storageBucket: "smart-earning-z-8e057.firebasestorage.app",
+    messagingSenderId: "1052571082793",
+    appId: "1:1052571082793:web:0daf5d53aba53ce9bd7c38",
+    measurementId: "G-BLW3EEHHRD"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+
+  const SWITCH_IDS = [
+    "appEnabled", "allWorksEnabled",
+    "workFacebookEnabled", "workFbOldEnabled", "workFbNewEnabled", "workAiChatEnabled",
+    "workMetaEnabled", "workInstagramEnabled", "workMetaAiEnabled", "workMetaCreatorEnabled",
+    "workMetaAiPaidEnabled", "workNumberMetaV165Enabled", "workMetaCreate7Enabled",
+    "workIgCreate8Enabled", "workMetaCreateX68Enabled"
+  ];
+
+  let allUsers = [];
+
+  function showToast(msg, isError = false) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.className = "toast show" + (isError ? " error" : "");
+    clearTimeout(window.__toastTimer);
+    window.__toastTimer = setTimeout(() => el.classList.remove("show"), 2800);
+  }
+
+  function setStatus(ok, text) {
+    const el = document.getElementById("connStatus");
+    el.textContent = text;
+    el.className = ok ? "badge" : "badge err";
+  }
+
+  window.switchTab = (name, btn) => {
+    document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    document.getElementById("tab-" + name).classList.add("active");
+    btn.classList.add("active");
+  };
+
+  window.setAllSwitches = (enabled) => {
+    SWITCH_IDS.forEach(id => {
+      if (!enabled && id === "appEnabled") return; // keep appEnabled ON when turning works OFF
+      document.getElementById(id).checked = enabled;
+    });
+    showToast(enabled ? "সব সুইচ ON করা হয়েছে — Save বাটনে ক্লিক করুন" : "সব কাজের সুইচ OFF করা হয়েছে — Save বাটনে ক্লিক করুন");
+  };
+
+  // Real-time Control Listener
+  onSnapshot(doc(db, "app_config", "control"), (snap) => {
+    setStatus(true, "🟢 Connected (Live)");
+    if (!snap.exists()) return;
+    const d = snap.data();
+    SWITCH_IDS.forEach(id => {
+      document.getElementById(id).checked = d[id] !== false;
+    });
+    if (d.appOffTitle !== undefined) document.getElementById("appOffTitle").value = d.appOffTitle;
+    if (d.appOffMessage !== undefined) document.getElementById("appOffMessage").value = d.appOffMessage;
+    if (d.workOffMessage !== undefined) document.getElementById("workOffMessage").value = d.workOffMessage;
+    if (d.minAppVersion !== undefined) document.getElementById("minAppVersion").value = d.minAppVersion;
+    if (d.updateMessage !== undefined) document.getElementById("updateMessage").value = d.updateMessage;
+    if (d.updateUrl !== undefined) document.getElementById("updateUrl").value = d.updateUrl;
+  }, (err) => {
+    setStatus(false, "🔴 Rules Error");
+    showToast("Firestore Error: " + err.message, true);
+  });
+
+  // Real-time Notice Listener
+  onSnapshot(doc(db, "app_config", "notice"), (snap) => {
+    const box = document.getElementById("activeNoticePreview");
+    if (!snap.exists() || !snap.data().active) {
+      box.style.display = "none";
+      return;
+    }
+    const n = snap.data();
+    box.style.display = "block";
+    box.innerHTML = `<strong>Active Notice:</strong> ${escapeHtml(n.title || "")}<br><span>${escapeHtml(n.body || "")}</span>` +
+      (n.link ? `<br><a href="${escapeHtml(n.link)}" target="_blank" style="color:#60a5fa;">${escapeHtml(n.link)}</a>` : "");
+  });
+
+  // Save Control Settings
+  window.saveControlSettings = async () => {
+    const btn = document.getElementById("btnSaveControl");
+    const updateUrl = document.getElementById("updateUrl").value.trim();
+    if (updateUrl && !/^https?:\/\//i.test(updateUrl)) {
+      showToast("Update URL অবশ্যই http:// বা https:// দিয়ে শুরু হতে হবে!", true);
+      return;
+    }
+    const payload = {
+      appEnabled: document.getElementById("appEnabled").checked,
+      appOffTitle: (document.getElementById("appOffTitle").value.trim() || "APP TEMPORARILY OFF").slice(0, 120),
+      appOffMessage: (document.getElementById("appOffMessage").value.trim() || "অ্যাডমিন সাময়িকভাবে অ্যাপটি বন্ধ রেখেছেন।").slice(0, 500),
+      allWorksEnabled: document.getElementById("allWorksEnabled").checked,
+      workFacebookEnabled: document.getElementById("workFacebookEnabled").checked,
+      workFbOldEnabled: document.getElementById("workFbOldEnabled").checked,
+      workFbNewEnabled: document.getElementById("workFbNewEnabled").checked,
+      workAiChatEnabled: document.getElementById("workAiChatEnabled").checked,
+      workMetaEnabled: document.getElementById("workMetaEnabled").checked,
+      workInstagramEnabled: document.getElementById("workInstagramEnabled").checked,
+      workMetaAiEnabled: document.getElementById("workMetaAiEnabled").checked,
+      workMetaCreatorEnabled: document.getElementById("workMetaCreatorEnabled").checked,
+      workMetaAiPaidEnabled: document.getElementById("workMetaAiPaidEnabled").checked,
+      workNumberMetaV165Enabled: document.getElementById("workNumberMetaV165Enabled").checked,
+      workMetaCreate7Enabled: document.getElementById("workMetaCreate7Enabled").checked,
+      workIgCreate8Enabled: document.getElementById("workIgCreate8Enabled").checked,
+      workMetaCreateX68Enabled: document.getElementById("workMetaCreateX68Enabled").checked,
+      workOffMessage: (document.getElementById("workOffMessage").value.trim() || "এই কাজটি বর্তমানে অ্যাডমিন বন্ধ রেখেছেন।").slice(0, 500),
+      minAppVersion: (document.getElementById("minAppVersion").value.trim() || "1.0").slice(0, 32),
+      updateMessage: (document.getElementById("updateMessage").value.trim() || "নতুন ভার্সন আপডেট করুন।").slice(0, 500),
+      updateUrl: updateUrl.slice(0, 500),
+      updatedAt: serverTimestamp()
+    };
+    btn.disabled = true;
+    try {
+      await setDoc(doc(db, "app_config", "control"), payload);
+      showToast("✅ সব সেটিংস সেভ ও অ্যাপে লাইভ আপডেট হয়েছে!");
+    } catch (e) {
+      showToast("❌ Save Failed: " + e.message, true);
+    } finally {
+      btn.disabled = false;
+    }
+  };
+
+  // Send Notice
+  window.sendNotice = async () => {
+    const title = document.getElementById("noticeTitle").value.trim();
+    const body = document.getElementById("noticeBody").value.trim();
+    const link = document.getElementById("noticeLink").value.trim();
+    if (!title || !body) {
+      showToast("Title এবং Body দুটোই লিখুন!", true);
+      return;
+    }
+    if (link && !/^https?:\/\//i.test(link)) {
+      showToast("Link অবশ্যই http:// বা https:// দিয়ে শুরু হতে হবে!", true);
+      return;
+    }
+    const btn = document.getElementById("btnSendNotice");
+    btn.disabled = true;
+    try {
+      await setDoc(doc(db, "app_config", "notice"), {
+        noticeId: "notice_" + Date.now(),
+        title: title.slice(0, 150),
+        body: body.slice(0, 1000),
+        link: link.slice(0, 500),
+        active: true,
+        sentAt: serverTimestamp()
+      });
+      showToast("📢 নোটিশ পাঠানো হয়েছে!");
+    } catch (e) {
+      showToast("❌ Notice Error: " + e.message, true);
+    } finally {
+      btn.disabled = false;
+    }
+  };
+
+  // Clear Notice
+  window.clearNotice = async () => {
+    try {
+      await setDoc(doc(db, "app_config", "notice"), {
+        noticeId: "",
+        title: "",
+        body: "",
+        link: "",
+        active: false,
+        sentAt: serverTimestamp()
+      });
+      showToast("🗑️ Active Notice বন্ধ করা হয়েছে!");
+    } catch (e) {
+      showToast("❌ Error: " + e.message, true);
+    }
+  };
+
+  // Users Listener
+  onSnapshot(collection(db, "users"), (snap) => {
+    allUsers = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+      .sort((a, b) => (b.lastSeenAt?.toMillis?.() || 0) - (a.lastSeenAt?.toMillis?.() || 0));
+    document.getElementById("userCountBadge").textContent = allUsers.length;
+    renderUsers();
+  }, (err) => {
+    document.getElementById("usersList").innerHTML = `<div style="color:#fca5a5;">Error loading users: ${escapeHtml(err.message)}</div>`;
+  });
+
+  window.loadUsers = async () => {
+    try {
+      const snap = await getDocs(collection(db, "users"));
+      allUsers = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+        .sort((a, b) => (b.lastSeenAt?.toMillis?.() || 0) - (a.lastSeenAt?.toMillis?.() || 0));
+      document.getElementById("userCountBadge").textContent = allUsers.length;
+      renderUsers();
+      showToast("🔄 ইউজার লিস্ট রিফ্রেশ হয়েছে");
+    } catch (e) {
+      showToast("❌ " + e.message, true);
+    }
+  };
+
+  window.deleteUserDoc = async (uid) => {
+    if (!confirm("এই ইউজার রেকর্ডটি ডিলিট করবেন?")) return;
+    try {
+      await deleteDoc(doc(db, "users", uid));
+      showToast("🗑️ ইউজার ডিলিট হয়েছে");
+    } catch (e) {
+      showToast("❌ " + e.message, true);
+    }
+  };
+
+  window.renderUsers = () => {
+    const q = (document.getElementById("userSearch").value || "").trim().toLowerCase();
+    const list = allUsers.filter(u =>
+      !q ||
+      (u.displayName || "").toLowerCase().includes(q) ||
+      (u.email || "").toLowerCase().includes(q) ||
+      (u.uid || "").toLowerCase().includes(q)
+    );
+    const el = document.getElementById("usersList");
+    if (!list.length) {
+      el.innerHTML = `<div style="color:var(--muted);padding:12px 0;">কোনো ইউজার পাওয়া যায়নি।</div>`;
+      return;
+    }
+    el.innerHTML = list.map(u => {
+      const seen = u.lastSeenAt?.toDate ? u.lastSeenAt.toDate().toLocaleString() : "N/A";
+      return `
+        <div class="user-item">
+          <div class="user-meta">
+            <div class="user-name">${escapeHtml(u.displayName || "User")} <span style="color:#34d399;font-size:11px;">v${escapeHtml(u.appVersion || "1.0")}</span></div>
+            <div class="user-sub">📧 ${escapeHtml(u.email || "No Email")} • 🕒 ${escapeHtml(seen)}</div>
+          </div>
+          <button class="btn-sm red" onclick="deleteUserDoc('${escapeHtml(u.id)}')">Delete</button>
+        </div>
+      `;
+    }).join("");
+  };
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, s => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[s]));
+  }
+</script>
+</body>
+</html>

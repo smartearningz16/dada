@@ -1,0 +1,77 @@
+curl create 1
+curl --http2 -L -X POST 'https://auth.meta.com/login/device-based/register-save-credentials/' \
+-H 'User-Agent: Mozilla/5.0 (Linux; Android 12; itel S665L Build/SP1A.210812.016) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.8127.92 Mobile Safari/537.36' \
+-H 'Accept-Encoding: gzip, deflate, br, zstd' \
+-H 'Content-Type: application/x-www-form-urlencoded' \
+-H 'sec-ch-ua-full-version-list: ' \
+-H 'sec-ch-ua-platform: "Android"' \
+-H 'sec-ch-ua: "Chromium";v="158", "Not.A/Brand";v="24", "Android WebView";v="158"' \
+-H 'sec-ch-ua-model: ""' \
+-H 'sec-ch-ua-mobile: ?1' \
+-H 'x-asbd-id: 359341' \
+-H 'x-fb-entry-nonce: 0SmQFFyp' \
+-H 'x-fb-lsd: AdRInYxH6dzf_VVZXYAcGclj3l4' \
+-H 'sec-ch-prefers-color-scheme: light' \
+-H 'sec-ch-ua-platform-version: ""' \
+-H 'origin: https://auth.meta.com' \
+-H 'x-requested-with: mark.via.gp' \
+-H 'sec-fetch-site: same-origin' \
+-H 'sec-fetch-mode: cors' \
+-H 'sec-fetch-dest: empty' \
+-H 'referer: https://auth.meta.com/?waterfall_id=7cc59bd0-4c9e-42af-8863-f24f766bad5c&redirect_uri=https%3A%2F%2Fauth.meta.com%2Foidc%2F%3Fapp_id%3D5152258601522115%26nonce%3DAdSyBszZSD2pYNC7kq4hY4ZvwKU%26redirect_uri%3Dhttps%253A%252F%252Fhorizon.meta.com%252Foidc%252Fcallback%252F%26response_type%3Dcode%26scope%3Dopenid%26state%3DATqB33PGoYxS_ZQgSTPN3JvAM_8Vh5ET1t_Cen6hNo37LT6_zxrkIF0_w9VHrOYSsgfor3pvXacpdzXm7IbDwoBkdFGo7qnd-b2vYt2uFD_O0QVC_52-voWlF-zdphZ1DYt-c-Rtblwm7pxlz_TnbFphYx4C--olpGjXAyEDPrXePqFxayidfVdGpcdJf1OAxcRVahjM-VF6ty1TEy1wFmjTVp2N6oXKHlEyFt6Zn8MT0-ZnjPJUZlQdf9GR580gBmNY1-HVi1G5yF2w5teU5HYfaN2E170RJgkbzN2MF50MFuhyRXX6hd-dqy94PuaDEQRxpBwlORU2ES-WKwyfUdsRycPURIjYMHZwJihn7dOFQ6G1Wv031Vq0FGLTv3LmLNvNIObhFrYYCuaSZhkax_2yXeMbM194JV3o8kRUobR07g8cpcq6OG_7RSz71JsNWi7kssafnFUs3MfcS8z4KNW0z-8KVZ-XS2pfWnFPgG9MiSb0MXdW9pn3ds948YTn5m7Cz0GtNM1407nXEsyQXPDYIY1QIw7zaKLkx2BCI8SNpyJz41EW-bH4TWc4PY2OCkDhTF8_tIqx1lMFAsO76puZKc0Hkgqer3AZ9reeW1ZCC3fSsFYC1tBFvA_vxfqRL7cOVTLNDaQp588ioY2fNXUtwK8bfOBYKm8XVcohmq3I2z4Q4Zzs7g-6qbK1KPnFKrxM_-fA4AjACcLfuPLe4Bqj0HHhOU3txFOq3THYodj6-sqzJ8_3WogCznbeJHjKK-3yw9SZc6MAH9aVEGMIeseesKpW9QpQnmzakduOKZuqysyzGJhgFDRo7TuVBAdqYJFeWu4WH73jn-vxHWhgfIKS9gLkAy8ZK4EOhenzvYalma6PafmSYH-oDamBnGUZkgUCenBhuquXRsl9C2js9uDLdKsoLig8aLdlyRi6Ig_2j9ti8wPXeA_sipC8tUyb-CuDsSGPz1ZNqGFtIeQ2VTcLmEXuaOuOT3dwlplMXZ12H8nC7L0%26waterfall_id%3D7cc59bd0-4c9e-42af-8863-f24f766bad5c&source_app_id=5152258601522115&utm_source=horizon_cross_screen-homepage-google.com&force_reauth=0&rcs=ATpYns4Nn7cWIftfdCRP6cwEpaMFy_WrT9-jdmbD-5Da-YWR2b7lokTY1Z2QAUYHf5pGnTNvVCuOQAY5IrwH-s-_H4zTPqbb8WZ4k2zjVwP6UOBxLeDdTfQtzkUWtYdcrcdq8ffI7ILB3vrxPUqvA613DpVSTZqmdqjDv8O6ynUCM0yJhS-bHscGRsbU-mbn6YaryOXJ6QXpkNyerddYs6juHVMv7IUElRkhr1dd6ACNrOInF1Jlj8nWWsZv2V9cxkaSy19VA3pPbpq_WCPdDmGkmZrH_g' \
+-H 'accept-language: en-US,en;q=0.9' \
+-H 'priority: u=1, i' \
+-H 'Cookie: datr=tD4Sa-3Ogx2c_0y31s0MHoxW; meta_csrf=d9HBchuixIVetkulhgeURK; ps_l=1; ps_n=1' \
+--data-urlencode 'consent_version' \
+--data-urlencode 'contact_point=vmayer.8325@tempfastmail.com' \
+--data-urlencode 'contact_point_type=EMAIL_ADDRESS' \
+--data-urlencode 'csi=lqy-32CQrCU0LLyJ691ykCeS' \
+--data-urlencode 'date_of_birth=2006-12-04' \
+--data-urlencode 'device_id' \
+--data-urlencode 'fb_encrypted_access_token' \
+--data-urlencode 'fb_oidc_access_token' \
+--data-urlencode 'first_name=Arafat' \
+--data-urlencode 'github_prefill' \
+--data-urlencode 'google_id_token' \
+--data-urlencode 'has_youth_consent=false' \
+--data-urlencode 'ig_encrypted_access_token' \
+--data-urlencode 'ig_encrypted_auth_header' \
+--data-urlencode 'ig_oidc_access_token' \
+--data-urlencode 'last_name=Bhai' \
+--data-urlencode 'opt_into_marketing=false' \
+--data-urlencode 'password=#PWD_BROWSER:5:1796357903:ARtQAK/7ziQyWH2ghxngxYy7z9sGjzUbyWBk/FRZ5UF09NQw+EO9mm0MUfGvHHQ9IkvD98GlB8p9TwsG9ZT1OBpiJVhFL3Yv1wUQzmXiCeJ/UeabRmdTpkGsKDLxAzbIXyAmh1mewusUcXENKds=' \
+--data-urlencode 'passwordless_registration=false' \
+--data-urlencode 'redirect_uri=https://auth.meta.com/oidc/?app_id=5152258601522115&nonce=AdSyBszZSD2pYNC7kq4hY4ZvwKU&redirect_uri=https%3A%2F%2Fhorizon.meta.com%2Foidc%2Fcallback%2F&response_type=code&scope=openid&state=ATqB33PGoYxS_ZQgSTPN3JvAM_8Vh5ET1t_Cen6hNo37LT6_zxrkIF0_w9VHrOYSsgfor3pvXacpdzXm7IbDwoBkdFGo7qnd-b2vYt2uFD_O0QVC_52-voWlF-zdphZ1DYt-c-Rtblwm7pxlz_TnbFphYx4C--olpGjXAyEDPrXePqFxayidfVdGpcdJf1OAxcRVahjM-VF6ty1TEy1wFmjTVp2N6oXKHlEyFt6Zn8MT0-ZnjPJUZlQdf9GR580gBmNY1-HVi1G5yF2w5teU5HYfaN2E170RJgkbzN2MF50MFuhyRXX6hd-dqy94PuaDEQRxpBwlORU2ES-WKwyfUdsRycPURIjYMHZwJihn7dOFQ6G1Wv031Vq0FGLTv3LmLNvNIObhFrYYCuaSZhkax_2yXeMbM194JV3o8kRUobR07g8cpcq6OG_7RSz71JsNWi7kssafnFUs3MfcS8z4KNW0z-8KVZ-XS2pfWnFPgG9MiSb0MXdW9pn3ds948YTn5m7Cz0GtNM1407nXEsyQXPDYIY1QIw7zaKLkx2BCI8SNpyJz41EW-bH4TWc4PY2OCkDhTF8_tIqx1lMFAsO76puZKc0Hkgqer3AZ9reeW1ZCC3fSsFYC1tBFvA_vxfqRL7cOVTLNDaQp588ioY2fNXUtwK8bfOBYKm8XVcohmq3I2z4Q4Zzs7g-6qbK1KPnFKrxM_-fA4AjACcLfuPLe4Bqj0HHhOU3txFOq3THYodj6-sqzJ8_3WogCznbeJHjKK-3yw9SZc6MAH9aVEGMIeseesKpW9QpQnmzakduOKZuqysyzGJhgFDRo7TuVBAdqYJFeWu4WH73jn-vxHWhgfIKS9gLkAy8ZK4EOhenzvYalma6PafmSYH-oDamBnGUZkgUCenBhuquXRsl9C2js9uDLdKsoLig8aLdlyRi6Ig_2j9ti8wPXeA_sipC8tUyb-CuDsSGPz1ZNqGFtIeQ2VTcLmEXuaOuOT3dwlplMXZ12H8nC7L0&waterfall_id=7cc59bd0-4c9e-42af-8863-f24f766bad5c' \
+--data-urlencode 'reg_integrity=Q8W2BUduw0-yWJJ_v15Cmku3_C6Z9Wd5jrIq_YBhJaZHzqN3MV8b_TgKPc9HgWnCk-wOBGQCIwkehURL9XGE-8UODjgURUP8MQ66UdBEIZtoToCXzUOs6afwxZmGRIqr8qgRcELlh021n_9YLZbL41ZAKAnBg5Avu_sYW8Qf3750DDS4_9GaXrBb6E-AjxW6VHmCB38RvFbQ3d9gea6vn85XQrOQ2TerUl1h8oXP3SvHNBRRXp4qcx--zye4QU_aRN6-It-7Cu7xU9FT_r0QY7hT63dyCGPdW1CJqqrzoLIlVybEGgQRci1oxwh-7jwGfROsc7kh3Fj1uPu5BjlMnqbTs1XMVRYHQs4yXgYjGyzKKgh7pK_zNlnrI0bK_zaD1GDjjpjAxQoQUgL4Vg|kregenc' \
+--data-urlencode 'should_save_credentials=true' \
+--data-urlencode 'source_app_id=5152258601522115' \
+--data-urlencode 'third_party_age_verification_id' \
+--data-urlencode 'waterfall_id=7cc59bd0-4c9e-42af-8863-f24f766bad5c' \
+--data-urlencode 'caa_event_flow=ntm' \
+--data-urlencode 'entry_point=login_home' \
+--data-urlencode 'event_client_time=1796357903.341' \
+--data-urlencode 'is_kadabra_zero=false' \
+--data-urlencode 'regulation_jurisdiction=["BD"]' \
+--data-urlencode 'qpl_join_id=fc427d693835bec29' \
+--data-urlencode '__user=0' \
+--data-urlencode '__a=1' \
+--data-urlencode '__req=1j' \
+--data-urlencode '__hs=20791.HYP:frl_comet_auth_pkg.2.1...0' \
+--data-urlencode 'dpr=2' \
+--data-urlencode '__ccg=EXCELLENT' \
+--data-urlencode '__rev=1057286283' \
+--data-urlencode '__s=h0f83n:3j0a8y:1fncaz' \
+--data-urlencode '__hsi=7715298167201894184' \
+--data-urlencode '__dyn=7xe6E5q5U5ObwKBAg5S1Dxu13w8CewSwMwNw9G2S0lW4o0B-q1ew2io2awpUO0n24o5-0Bo7O2l0Fwqo31w9O0H8-U2zxe2GewbS361qw8Xwn82Lw6OyES1Tw8W0Lo6-1FwCwe-1Iw4swUw8S1Tw4-w3C8doW0DE' \
+--data-urlencode '__csr=saNhput7rR8hbYLAFAWFfiraDrsYyZlAqBzHF5AWU_h8vXm44ELyEOaw-w1QAw04RW2KsYIK2609PqgmwxxS0ZK0amwQg55u0IE01mPU0l0g4e9Ow3g80agU0KC06v102R87BwnE0mmw' \
+--data-urlencode '__hsdp=ge4AAAQ2q1T8UftAw24o0P2i4U56q0-rw0s3E0u6w0VUw' \
+--data-urlencode '__hblp=0aS2W3O4UvAwGxq0m-1gwDG2K0bfwo8CewSxGq0FoO1aw0zew1kK021a05U8W07tU1Y8lUiw24U0snw37U2BwvE1o8' \
+--data-urlencode '__sjsp=ge4AAARn0z00eou' \
+--data-urlencode '__comet_req=33' \
+--data-urlencode 'lsd=AdRInYxH6dzf_VVZXYAcGclj3l4' \
+--data-urlencode 'jazoest=22382' \
+--data-urlencode '__spin_r=1057286283' \
+--data-urlencode '__spin_b=trunk' \
+--data-urlencode '__spin_t=1796357838' \
+--data-urlencode '__jssesw=1'
+

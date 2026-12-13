@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <style>
+    body {
+      width: 280px;
+      padding: 15px;
+      font-family: Arial, sans-serif;
+      text-align: center;
+      background: #f4f6f8;
+    }
+    h3 {
+      margin-top: 0;
+      color: #1877F2;
+      font-size: 16px;
+    }
+    .form-group {
+      text-align: left;
+      margin-bottom: 12px;
+    }
+    label {
+      font-size: 12px;
+      font-weight: bold;
+      color: #333;
+      display: block;
+      margin-bottom: 5px;
+    }
+    input[type="text"] {
+      width: 92%;
+      padding: 8px;
+      font-size: 13px;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+    }
+    button {
+      width: 100%;
+      padding: 10px;
+      margin-top: 5px;
+      cursor: pointer;
+      background: #1877F2;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      font-weight: bold;
+      font-size: 14px;
+    }
+    button:hover {
+      background: #166fe5;
+    }
+    .status {
+      font-size: 12px;
+      color: #28a745;
+      margin-top: 10px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <h3>🔐 Meta 2FA Auth App Setup</h3>
+
+  <div class="form-group">
+    <label for="deviceName">ডিভাইসের নাম (Device Name):</label>
+    <input type="text" id="deviceName" value="Smart Earning Z">
+  </div>
+
+  <button id="startBtn">▶️ Start 2FA Setup</button>
+  <div id="status" class="status">Status: Ready</div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

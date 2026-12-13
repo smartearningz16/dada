@@ -1,0 +1,1740 @@
+package com.my.apk
+
+import android.annotation.SuppressLint
+import android.app.AlertDialog
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.content.res.ColorStateList
+import android.graphics.Color
+import android.graphics.Typeface
+import android.media.MediaPlayer
+import android.net.Uri
+import android.os.Bundle
+import android.text.InputType
+import android.util.Base64
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.webkit.CookieManager
+import android.webkit.WebChromeClient
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.*
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import okhttp3.*
+import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.net.InetSocketAddress
+import java.net.Proxy
+import java.security.KeyStore
+import java.security.cert.X509Certificate
+import java.text.SimpleDateFormat
+import java.util.*
+import java.util.concurrent.TimeUnit
+import javax.net.ssl.SSLContext
+import javax.net.ssl.TrustManagerFactory
+import javax.net.ssl.X509TrustManager
+
+class MainActivity : AppCompatActivity() {
+
+    private lateinit var layoutCreate: View
+    private lateinit var layoutMyNumbers: View
+    private lateinit var layoutLiveRange: View
+    private lateinit var layoutLiveConsole: View
+
+    private lateinit var btnNetAuto: Button
+    private lateinit var btnNetProxy: Button
+    private lateinit var btnMainProxySetup: Button
+    private var networkMode = "AUTO"
+
+    private lateinit var btnSelectLanguage: Button
+    private lateinit var btnSelectNamePool: Button
+    private lateinit var btnSelectBrowser: Button
+    private var selectedLanguage = "Chinese"
+    private var selectedNamePool = "Same as Language"
+    private var selectedBrowser = "CHROME"
+
+    private lateinit var spinnerEngine: Spinner
+    private lateinit var btnNameAuto: Button
+    private lateinit var btnNameManual: Button
+    private lateinit var btnOpenLiveRange: Button
+    private lateinit var btnOpenConsole: Button
+    private lateinit var btnCount1: Button
+    private lateinit var btnCount3: Button
+    private lateinit var btnCount5: Button
+    private lateinit var tvSelectedInfo: TextView
+    private lateinit var etPassword: EditText
+    private lateinit var btnTogglePass: Button
+    private lateinit var btnStart: Button
+    private lateinit var btnStop: Button
+    private lateinit var btnViewMyNumbers: Button
+    private lateinit var btnBack: Button
+    private lateinit var btnDeleteAll: Button
+    private lateinit var btnMusic: Button
+    private lateinit var tvLogs: TextView
+    private lateinit var scrollLogs: ScrollView
+    private lateinit var listMyNumbers: LinearLayout
+
+    private lateinit var layoutBatchAccounts: View
+    private lateinit var listBatchAccounts: LinearLayout
+    private lateinit var btnCopyAllBatch: Button
+
+    private lateinit var btnConsoleBack: Button
+    private lateinit var btnConsoleClear: Button
+    private lateinit var tvConsoleStats: TextView
+    private lateinit var listConsoleHits: LinearLayout
+    private lateinit var scrollConsole: ScrollView
+    private lateinit var etManualRangeConsole: EditText
+    private lateinit var btnManualSelect: Button
+    private lateinit var tvConsoleFooter: TextView
+
+    private lateinit var listLiveFacebookRanges: LinearLayout
+    private lateinit var tvLiveRangeStats: TextView
+
+    private lateinit var webViewContainer: LinearLayout
+    private lateinit var webView: WebView
+    private lateinit var btnWvDesktop: Button
+    private lateinit var btnWvReload: Button
+    private lateinit var btnWvClear: Button
+    private lateinit var tvWvStatus: TextView
+    private var isDesktopMode = false
+    private var isWebViewReady = false
+
+    private var proxyHost = ""
+    private var proxyPort = 0
+    private var proxyUser = ""
+    private var proxyPass = ""
+
+    private var isPasswordVisible = false
+    private var mediaPlayer: MediaPlayer? = null
+    private var currentSongName = "Song.webm"
+
+    @Volatile private var isRunning = false
+
+    private val consoleSeenIds = mutableSetOf<String>()
+    private val consoleHits = mutableListOf<ConsoleHit>()
+    private val liveFacebookRanges = mutableListOf<String>()
+    private var consoleTotalSeen = 0
+    private var consoleLastUpdate = "-"
+    @Volatile private var isConsolePolling = false
+    private var consolePollThread: Thread? = null
+
+    private var nameMode = "AUTO"
+    private var manualFirstName = ""
+    private var manualLastName = ""
+    private var selectedRange = ""
+    private var selectedAccountCount = 1
+
+    private val panelUsed = java.util.Collections.synchronizedSet(mutableSetOf<String>())
+    private val savedAccounts = mutableListOf<SavedAccount>()
+    private val currentBatchAccounts = mutableListOf<SavedAccount>()
+
+    data class ConsoleHit(val sid: String, val range: String, val time: Long, val message: String, val code: String)
+    data class SavedAccount(val name: String, val number: String, val uid: String, val password: String, val cookie: String, var otpStatus: String = "None", var otpExpireTime: Long = 0L)
+
+    companion object {
+        private fun decodeB64(str: String): String = String(Base64.decode(str, Base64.DEFAULT)).trim()
+
+        private const val GITHUB_OWNER_B64 = "ZGpwYWdsYTEyMTIxLXdlYg=="
+        private const val GITHUB_REPO_B64 = "TUVUQS1IT1JJWk9ORQ=="
+        private fun getGithubOwner(): String = decodeB64(GITHUB_OWNER_B64)
+        private fun getGithubRepo(): String = decodeB64(GITHUB_REPO_B64)
+
+        private const val CONSOLE_API_KEY_B64 = "TUpNVUdPNVJVOU8="
+        private fun getConsoleApiKey(): String = decodeB64(CONSOLE_API_KEY_B64)
+
+        private fun getApiKey(): String = "NKNVHP6SV:P".map { (it - 1) }.joinToString("")
+        private fun getAuthHeader(): String = "nbvuibqj".map { (it - 1) }.joinToString("")
+
+        private const val API_BASE_B64 = "aHR0cHM6Ly9hcGkuMm9vOS5jbG91ZC9NWFM0N0ZMRlgwVS90bmV2cy9AcHVibGljL2FwaQ=="
+        private const val CONSOLE_ENDPOINT = "/console"
+        private const val POLL_INTERVAL_MS = 5000L
+
+        private const val GRAPHQL_URL = "https://www.facebook.com/api/graphql/"
+        private const val LSD = "AdSrL5Ofo-_K7SUpB60P3tXh548"
+        private const val JAZOEST = "22101"
+        private const val DOC_ID_SEARCH = "29078541985133425"
+        private const val DOC_ID_REGISTER = "27029416779977343"
+        private const val CIPHER_TEXT = "AdB08Hzv-9jCoDzhFZZOGM-mu7GzZqIrKW2shgrG2EiKQjM65nlFGvfEdSi9HqSbAP0KQBcRcLI-dLGyJYtL5_6sTxWFsJwIzD62rLTeh8BIhxInM4xwO-ofqoCAXf9bv02Q4Q0AL99L4Ni1d9jvD1eOTND9NtgbugxGI1rqdVoihkdYyUWxkVuxYtqKGMQlEDLGb-jtkDXLfOQHjK4-3ePDlZXS4QH0WW5j_3tNwQIVEyexmzVTDNI4PtceU8yh1LQg8hdw2JtJ7w8u4B_sIwDfk9K"
+
+        private const val MAX_NUM_ATTEMPTS = 30
+        private const val OTP_WATCH_MS = 20 * 60 * 1000L
+        private const val MAX_BATCH_PARALLEL = 3
+
+        private const val CHROME_MOBILE_UA = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Mobile Safari/537.36"
+        private const val CHROME_DESKTOP_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36"
+
+        val LANGUAGE_OPTIONS = listOf(
+            "Chinese" to "zh_CN", "Bengali" to "bn_BD", "Hindi" to "hi_IN",
+            "English US" to "en_US", "English UK" to "en_GB",
+            "Arabic" to "ar_AR", "French" to "fr_FR",
+            "Cameroon (French)" to "fr_CM", "Cameroon (English)" to "en_CM",
+            "Spanish (ES)" to "es_ES", "Spanish (LA)" to "es_LA",
+            "Japanese" to "ja_JP", "Korean" to "ko_KR", "Dutch" to "nl_NL",
+            "German" to "de_DE", "Italian" to "it_IT",
+            "Portuguese BR" to "pt_BR", "Portuguese PT" to "pt_PT",
+            "Russian" to "ru_RU", "Turkish" to "tr_TR",
+            "Thai" to "th_TH", "Vietnamese" to "vi_VN",
+            "Indonesian" to "id_ID", "Malay" to "ms_MY",
+            "Filipino" to "tl_PH", "Swahili" to "sw_KE",
+            "Afrikaans" to "af_ZA", "Hausa" to "ha_NG",
+            "Yoruba" to "yo_NG", "Zulu" to "zu_ZA",
+            "Persian" to "fa_IR", "Urdu" to "ur_PK",
+            "Nepali" to "ne_NP", "Sinhala" to "si_LK",
+            "Tamil" to "ta_IN", "Telugu" to "te_IN",
+            "Marathi" to "mr_IN", "Gujarati" to "gu_IN",
+            "Polish" to "pl_PL", "Romanian" to "ro_RO",
+            "Greek" to "el_GR", "Czech" to "cs_CZ",
+            "Hungarian" to "hu_HU", "Ukrainian" to "uk_UA",
+            "Swedish" to "sv_SE", "Norwegian" to "nb_NO",
+            "Danish" to "da_DK", "Finnish" to "fi_FI"
+        )
+
+        val NAME_POOL_OPTIONS = listOf(
+            "Same as Language",
+            "Chinese", "Bengali", "Hindi",
+            "English", "Arabic", "French", "Spanish",
+            "Japanese", "Korean", "Russian", "Portuguese",
+            "Turkish", "Thai", "Vietnamese", "Indonesian",
+            "Italian", "German", "Dutch"
+        )
+
+        private val CHINESE_FIRST = arrayOf(
+            "雅婷","雅君","雅涵","雅萱","雅妤","雅甄","雅玲","雅芬","雅儀","雅柔",
+            "雅蓉","雅瑄","雅穎","雅琪","雅晴","雅雯","雅潔","雅瑜","雅蓁","雅芸",
+            "怡婷","怡君","怡涵","怡萱","怡妤","怡甄","怡玲","怡芬","怡儀","怡柔"
+        )
+        private val CHINESE_LAST = arrayOf("池")
+        private val BENGALI_FIRST = arrayOf("Nusrat","Sadia","Mim","Tania","Sumaiya","Jannatul","Farzana","Sanjida","Tamanna","Mahiya","Lamia","Samia","Tasnim","Sabrina","Faria","Riya","Priya","Anika","Maliha","Humaira")
+        private val BENGALI_LAST = arrayOf("Akter","Jahan","Islam","Khatun","Sultana","Rahman","Khan","Chowdhury","Begum","Mim")
+        private val ARABIC_FIRST = arrayOf("Fatima","Aisha","Maryam","Zainab","Khadija","Amina","Noor","Layla","Sara","Huda","Rania","Hana","Yasmin","Salma","Dina","Lina","Maya","Rana","Samira","Farida")
+        private val ARABIC_LAST = arrayOf("Al-Sayed","Al-Ahmad","Al-Hassan","Al-Ibrahim","Al-Rashid","Hassan","Ibrahim","Ahmed","Mahmoud","Ali")
+        private val HINDI_FIRST = arrayOf("Priya","Anjali","Neha","Pooja","Shreya","Aarti","Kavita","Divya","Sakshi","Meera","Radha","Sneha","Nisha","Ritu","Ishita","Aditi","Ananya","Riya","Tanvi","Pari")
+        private val HINDI_LAST = arrayOf("Sharma","Verma","Patel","Gupta","Singh","Kumar","Reddy","Nair","Iyer","Joshi")
+        private val JAPANESE_FIRST = arrayOf("Yuki","Sakura","Hana","Aoi","Yui","Rin","Mei","Haruka","Ayaka","Nanami","Riko","Miyu","Kana","Mio","Yuna","Hinata","Akari","Miu","Sora","Kaede")
+        private val JAPANESE_LAST = arrayOf("Sato","Suzuki","Takahashi","Tanaka","Watanabe","Ito","Yamamoto","Nakamura","Kobayashi","Kato")
+        private val KOREAN_FIRST = arrayOf("Minji","Jiwoo","Seoyeon","Hayoon","Sua","Jiho","Yerin","Chaewon","Somin","Yuna","Hana","Jiyu","Soyul","Naeun","Hyejin","Eunji","Yujin","Dahye","Hani")
+        private val KOREAN_LAST = arrayOf("Kim","Lee","Park","Choi","Jung","Kang","Cho","Yoon","Jang","Lim")
+        private val RUSSIAN_FIRST = arrayOf("Anastasia","Ekaterina","Maria","Anna","Olga","Tatiana","Natalia","Irina","Elena","Svetlana","Yulia","Ksenia","Daria","Vera","Alina","Polina","Sofia","Viktoria")
+        private val RUSSIAN_LAST = arrayOf("Ivanova","Petrova","Sidorova","Smirnova","Kuznetsova","Popova","Vasilyeva","Sokolova","Mikhailova","Novikova")
+        private val SPANISH_FIRST = arrayOf("Maria","Sofia","Valentina","Camila","Isabella","Lucia","Martina","Daniela","Gabriela","Paula","Emma","Renata","Ximena","Antonella","Fernanda","Andrea","Carolina","Natalia","Valeria","Adriana")
+        private val SPANISH_LAST = arrayOf("Garcia","Rodriguez","Martinez","Lopez","Gonzalez","Perez","Sanchez","Ramirez","Torres","Flores")
+        private val FRENCH_FIRST = arrayOf("Camille","Lea","Manon","Chloe","Ines","Sarah","Louise","Emma","Jade","Alice","Lina","Rose","Anna","Juliette","Mathilde","Clara","Margaux","Charlotte","Eva","Zoe")
+        private val FRENCH_LAST = arrayOf("Martin","Bernard","Dubois","Thomas","Robert","Richard","Petit","Durand","Leroy","Moreau")
+        private val GERMAN_FIRST = arrayOf("Anna","Lena","Sophie","Marie","Emma","Mia","Hannah","Lea","Lina","Julia","Laura","Sarah","Lisa","Katharina","Johanna","Clara","Amelie","Leonie","Nina","Paula")
+        private val GERMAN_LAST = arrayOf("Muller","Schmidt","Schneider","Fischer","Weber","Meyer","Wagner","Becker","Schulz","Hoffmann")
+        private val PORTUGUESE_FIRST = arrayOf("Ana","Julia","Mariana","Beatriz","Larissa","Camila","Fernanda","Gabriela","Leticia","Sofia","Carolina","Isabela","Luana","Rafaela","Natalia","Bruna","Amanda","Jessica","Vitoria","Helena")
+        private val PORTUGUESE_LAST = arrayOf("Silva","Santos","Oliveira","Souza","Rodrigues","Ferreira","Alves","Pereira","Lima","Gomes")
+        private val TURKISH_FIRST = arrayOf("Ayse","Fatma","Emine","Hatice","Zeynep","Elif","Meryem","Sultan","Zehra","Havva","Esra","Derya","Merve","Buse","Ebru","Gul","Selin","Seda","Pinar","Yasemin")
+        private val TURKISH_LAST = arrayOf("Yilmaz","Kaya","Demir","Sahin","Celik","Yildiz","Yildirim","Ozturk","Aydin","Ozdemir")
+        private val THAI_FIRST = arrayOf("Siriporn","Nattaya","Pimchan","Kanya","Ploy","Mint","Aom","Fah","Nam","Jane","Prim","Kaimook","Fern","Ying","Bam","May","Pang","Wan","Praew","Fon")
+        private val THAI_LAST = arrayOf("Srisuwan","Chaiyasit","Wongsuwan","Sukjai","Rattanakorn","Chaisuwan","Saengthong","Phumiphat","Kittisak","Boonsri")
+        private val VIETNAMESE_FIRST = arrayOf("Linh","Huong","Mai","Lan","Hoa","Thao","Nhung","Yen","Trang","Phuong","Hanh","Ngoc","Thu","Hien","Diep","Quynh","Ngan","Nhi","Tien","My")
+        private val VIETNAMESE_LAST = arrayOf("Nguyen","Tran","Le","Pham","Hoang","Huynh","Phan","Vu","Vo","Dang")
+        private val INDONESIAN_FIRST = arrayOf("Siti","Dewi","Nur","Aisyah","Putri","Ayu","Intan","Rina","Lina","Ratu","Fitri","Sari","Indah","Wulan","Maya","Dian","Ratna","Yuni","Nadia","Anisa")
+        private val INDONESIAN_LAST = arrayOf("Wijaya","Santoso","Kusuma","Saputra","Hidayat","Nugroho","Setiawan","Pratama","Gunawan","Siregar")
+        private val ENGLISH_FIRST = arrayOf("Emma","Olivia","Ava","Isabella","Sophia","Mia","Charlotte","Amelia","Harper","Evelyn","Abigail","Emily","Ella","Elizabeth","Camila","Luna","Sofia","Avery","Mila","Aria")
+        private val ENGLISH_LAST = arrayOf("Smith","Johnson","Williams","Brown","Jones","Garcia","Miller","Davis","Rodriguez","Martinez")
+        private val ITALIAN_FIRST = arrayOf("Sofia","Giulia","Aurora","Alice","Ginevra","Emma","Giorgia","Greta","Beatrice","Anna","Chiara","Viola","Matilde","Ludovica","Azzurra","Camilla","Alessia","Sara","Martina","Francesca")
+        private val ITALIAN_LAST = arrayOf("Rossi","Russo","Ferrari","Esposito","Bianchi","Romano","Colombo","Ricci","Marino","Greco")
+        private val DUTCH_FIRST = arrayOf("Emma","Julia","Sophie","Anna","Lotte","Fenna","Saar","Lieke","Sanne","Maud","Tess","Eva","Nina","Mila","Yara","Isa","Nora","Zoe","Vera")
+        private val DUTCH_LAST = arrayOf("De Jong","Jansen","De Vries","Van den Berg","Van Dijk","Bakker","Janssen","Visser","Smit","Meijer")
+
+        private const val SEARCH_UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36"
+        private const val V3_LSD = "AdQBHXQf_CpDXYrPBnVibCGFQyU"
+        private const val V3_JAZOEST = "22328"
+        private const val V3_DATR = "Je3VakJWee5EYBLobwNP5C7b"
+        private const val V3_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36"
+        private const val V4_LSD = "AdStgBFyiAViKGwS0THdixCPl0A"
+        private const val V4_JAZOEST = "22330"
+        private const val V4_DATR = "qqjpai3Wl39mKc84PgZyHEKr"
+        private const val V4_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36"
+    }
+
+    private fun getNamePool(poolName: String): Pair<Array<String>, Array<String>> {
+        val key = if (poolName == "Same as Language") selectedLanguage else poolName
+        return when (key) {
+            "Chinese" -> CHINESE_FIRST to CHINESE_LAST
+            "Bengali" -> BENGALI_FIRST to BENGALI_LAST
+            "Arabic" -> ARABIC_FIRST to ARABIC_LAST
+            "Hindi" -> HINDI_FIRST to HINDI_LAST
+            "Japanese" -> JAPANESE_FIRST to JAPANESE_LAST
+            "Korean" -> KOREAN_FIRST to KOREAN_LAST
+            "Russian" -> RUSSIAN_FIRST to RUSSIAN_LAST
+            "Spanish (ES)", "Spanish (LA)", "Spanish" -> SPANISH_FIRST to SPANISH_LAST
+            "French", "Cameroon (French)" -> FRENCH_FIRST to FRENCH_LAST
+            "German" -> GERMAN_FIRST to GERMAN_LAST
+            "Portuguese BR", "Portuguese PT", "Portuguese" -> PORTUGUESE_FIRST to PORTUGUESE_LAST
+            "Turkish" -> TURKISH_FIRST to TURKISH_LAST
+            "Thai" -> THAI_FIRST to THAI_LAST
+            "Vietnamese" -> VIETNAMESE_FIRST to VIETNAMESE_LAST
+            "Indonesian" -> INDONESIAN_FIRST to INDONESIAN_LAST
+            "Italian" -> ITALIAN_FIRST to ITALIAN_LAST
+            "Dutch" -> DUTCH_FIRST to DUTCH_LAST
+            "English", "English US", "English UK" -> ENGLISH_FIRST to ENGLISH_LAST
+            else -> ENGLISH_FIRST to ENGLISH_LAST
+        }
+    }
+
+    private fun getLanguageCodeFor(languageName: String): String =
+        LANGUAGE_OPTIONS.find { it.first == languageName }?.second ?: "en_US"
+
+    private fun buildAcceptLanguageFor(langCode: String): String {
+        val dashed = langCode.replace("_", "-")
+        val base = dashed.substringBefore("-").lowercase()
+        return "$dashed,$base;q=0.9,en-US;q=0.8,en;q=0.7"
+    }
+
+    private fun buildInsecureClient(jar: CookieJar?, useProxy: Boolean = false): OkHttpClient {
+        val defaultTrustManager = object : X509TrustManager {
+            override fun checkClientTrusted(chain: Array<out X509Certificate>?, authType: String?) {}
+            override fun checkServerTrusted(chain: Array<out X509Certificate>?, authType: String?) {}
+            override fun getAcceptedIssuers(): Array<X509Certificate> = arrayOf()
+        }
+        val sslContext = SSLContext.getInstance("TLS")
+        sslContext.init(null, arrayOf(defaultTrustManager), null)
+        val builder = OkHttpClient.Builder()
+            .connectTimeout(30, TimeUnit.SECONDS)
+            .readTimeout(35, TimeUnit.SECONDS)
+            .writeTimeout(35, TimeUnit.SECONDS)
+            .sslSocketFactory(sslContext.socketFactory, defaultTrustManager)
+            .hostnameVerifier { _, _ -> true }
+        if (useProxy && proxyHost.isNotEmpty() && proxyPort > 0) {
+            val prx = Proxy(Proxy.Type.HTTP, InetSocketAddress(proxyHost, proxyPort))
+            builder.proxy(prx)
+            if (proxyUser.isNotEmpty() && proxyPass.isNotEmpty()) {
+                builder.proxyAuthenticator { _, response ->
+                    if (response.request.header("Proxy-Authorization") != null) return@proxyAuthenticator null
+                    val credential = Credentials.basic(proxyUser, proxyPass)
+                    response.request.newBuilder().header("Proxy-Authorization", credential).build()
+                }
+            }
+        } else builder.proxy(Proxy.NO_PROXY)
+        if (jar != null) builder.cookieJar(jar)
+        return builder.build()
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_main)
+
+        checkForGitHubUpdate()
+        bindViews()
+        loadSavedAccounts()
+        loadProxySettings()
+        loadBrowserSettings()
+        loadLanguageSettings()
+        loadNamePoolSettings()
+        setupWebView()
+
+        updateNetworkModeButtons()
+        updateBrowserModeUI()
+        updateLanguageUI()
+        updateNamePoolUI()
+        updateSelectedInfoUI()
+        updateNameModeButtons()
+        updateAccountCountButtons()
+
+        wireListeners()
+        showPage("setup")
+    }
+
+    private fun bindViews() {
+        layoutCreate       = findViewById(R.id.layoutCreate)
+        layoutMyNumbers    = findViewById(R.id.layoutMyNumbers)
+        layoutLiveRange    = findViewById(R.id.layoutLiveRange)
+        layoutLiveConsole  = findViewById(R.id.layoutLiveConsole)
+
+        btnNetAuto         = findViewById(R.id.btnNetAuto)
+        btnNetProxy        = findViewById(R.id.btnNetProxy)
+        btnMainProxySetup  = findViewById(R.id.btnMainProxySetup)
+        btnSelectLanguage  = findViewById(R.id.btnSelectLanguage)
+        btnSelectNamePool  = findViewById(R.id.btnSelectNamePool)
+        btnSelectBrowser   = findViewById(R.id.btnSelectBrowser)
+        spinnerEngine      = findViewById(R.id.spinnerEngine)
+        btnNameAuto        = findViewById(R.id.btnNameAuto)
+        btnNameManual      = findViewById(R.id.btnNameManual)
+        btnOpenLiveRange   = findViewById(R.id.btnOpenLiveRange)
+        btnOpenConsole     = findViewById(R.id.btnOpenConsole)
+        btnCount1          = findViewById(R.id.btnCount1)
+        btnCount3          = findViewById(R.id.btnCount3)
+        btnCount5          = findViewById(R.id.btnCount5)
+        tvSelectedInfo     = findViewById(R.id.tvSelectedInfo)
+        etPassword         = findViewById(R.id.etPassword)
+        btnTogglePass      = findViewById(R.id.btnTogglePass)
+        btnStart           = findViewById(R.id.btnStart)
+        btnStop            = findViewById(R.id.btnStop)
+        btnViewMyNumbers   = findViewById(R.id.btnViewMyNumbers)
+        btnBack            = findViewById(R.id.btnBack)
+        btnDeleteAll       = findViewById(R.id.btnDeleteAll)
+        btnMusic           = findViewById(R.id.btnMusic)
+        tvLogs             = findViewById(R.id.tvLogs)
+        scrollLogs         = findViewById(R.id.scrollLogs)
+        listMyNumbers      = findViewById(R.id.listMyNumbers)
+
+        layoutBatchAccounts = findViewById(R.id.layoutBatchAccounts)
+        listBatchAccounts   = findViewById(R.id.listBatchAccounts)
+        btnCopyAllBatch     = findViewById(R.id.btnCopyAllBatch)
+
+        btnConsoleBack      = findViewById(R.id.btnConsoleBack)
+        btnConsoleClear     = findViewById(R.id.btnConsoleClear)
+        tvConsoleStats      = findViewById(R.id.tvConsoleStats)
+        listConsoleHits     = findViewById(R.id.listConsoleHits)
+        scrollConsole       = findViewById(R.id.scrollConsole)
+        etManualRangeConsole = findViewById(R.id.etManualRangeConsole)
+        btnManualSelect     = findViewById(R.id.btnManualSelect)
+        tvConsoleFooter     = findViewById(R.id.tvConsoleFooter)
+
+        listLiveFacebookRanges = findViewById(R.id.listLiveFacebookRanges)
+        tvLiveRangeStats       = findViewById(R.id.tvLiveRangeStats)
+
+        webViewContainer    = findViewById(R.id.webViewContainer)
+        webView             = findViewById(R.id.webView)
+        btnWvDesktop        = findViewById(R.id.btnWvDesktop)
+        btnWvReload         = findViewById(R.id.btnWvReload)
+        btnWvClear          = findViewById(R.id.btnWvClear)
+        tvWvStatus          = findViewById(R.id.tvWvStatus)
+
+        spinnerEngine.adapter = ArrayAdapter(
+            this,
+            android.R.layout.simple_spinner_dropdown_item,
+            arrayOf("V1 Limited", "V3 Standard", "V4 CAA (New)")
+        )
+    }
+
+    private fun wireListeners() {
+        btnBack.setOnClickListener            { showPage("setup") }
+        btnViewMyNumbers.setOnClickListener   { showPage("create") }
+        btnOpenLiveRange.setOnClickListener   { showPage("liverange"); startConsolePolling() }
+        btnOpenConsole.setOnClickListener     { showPage("otp") }
+
+        btnSelectLanguage.setOnClickListener  { showLanguageDialog() }
+        btnSelectNamePool.setOnClickListener  { showNamePoolDialog() }
+        btnSelectBrowser.setOnClickListener   { showSelectBrowserDialog() }
+        btnNetAuto.setOnClickListener         { networkMode = "AUTO"; updateNetworkModeButtons(); updateSelectedInfoUI() }
+        btnNetProxy.setOnClickListener        { networkMode = "PROXY"; updateNetworkModeButtons(); updateSelectedInfoUI() }
+        btnMainProxySetup.setOnClickListener  { showProxyDialog() }
+        btnNameAuto.setOnClickListener        { nameMode = "AUTO"; updateNameModeButtons(); updateSelectedInfoUI() }
+        btnNameManual.setOnClickListener      { showManualNameDialog() }
+        btnCount1.setOnClickListener          { setAccountCount(1) }
+        btnCount3.setOnClickListener          { setAccountCount(3) }
+        btnCount5.setOnClickListener          { setAccountCount(5) }
+        btnTogglePass.setOnClickListener      { togglePasswordVisibility() }
+        btnMusic.setOnClickListener           { showMusicDialog() }
+
+        btnStart.setOnClickListener           { onStartProcess() }
+        btnStop.setOnClickListener            { onStopProcess() }
+        btnDeleteAll.setOnClickListener       { confirmDeleteAll() }
+        btnCopyAllBatch.setOnClickListener    { copyAllBatchNumbers() }
+
+        btnConsoleClear.setOnClickListener    {
+            consoleHits.clear(); consoleSeenIds.clear(); consoleTotalSeen = 0
+            renderConsoleHits(); updateConsoleStats()
+        }
+        btnConsoleBack.setOnClickListener     { showPage("setup") }
+        btnManualSelect.setOnClickListener    { useManualRangeFromConsole() }
+
+        btnWvDesktop.setOnClickListener       { toggleWebViewDesktop() }
+        btnWvReload.setOnClickListener        { reloadWebView() }
+        btnWvClear.setOnClickListener         { clearWebView() }
+    }
+
+    private fun showPage(target: String) {
+        layoutCreate.visibility      = if (target == "setup")     View.VISIBLE else View.GONE
+        layoutMyNumbers.visibility   = if (target == "create")    View.VISIBLE else View.GONE
+        layoutLiveRange.visibility   = if (target == "liverange") View.VISIBLE else View.GONE
+        layoutLiveConsole.visibility = if (target == "otp")       View.VISIBLE else View.GONE
+
+        val active   = ColorStateList.valueOf(Color.parseColor("#2E3A5C"))
+        val inactive = ColorStateList.valueOf(Color.parseColor("#1E2540"))
+        val activeText   = Color.parseColor("#7EB8FF")
+        val inactiveText = Color.parseColor("#8892C8")
+
+        ViewCompat.setBackgroundTintList(btnBack,           if (target == "setup")     active else inactive)
+        ViewCompat.setBackgroundTintList(btnViewMyNumbers,  if (target == "create")    active else inactive)
+        ViewCompat.setBackgroundTintList(btnOpenLiveRange,  if (target == "liverange") active else inactive)
+        ViewCompat.setBackgroundTintList(btnOpenConsole,    if (target == "otp")       active else inactive)
+        
+        btnBack.setTextColor(          if (target == "setup")     activeText else inactiveText)
+        btnViewMyNumbers.setTextColor( if (target == "create")    activeText else inactiveText)
+        btnOpenLiveRange.setTextColor( if (target == "liverange") activeText else inactiveText)
+        btnOpenConsole.setTextColor(   if (target == "otp")       activeText else inactiveText)
+
+        if (target == "create") {
+            renderBatchAccounts()
+        }
+        if (target == "otp") {
+            renderMyNumbersList()
+        }
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private fun setupWebView() {
+        webView.setLayerType(View.LAYER_TYPE_HARDWARE, null)
+        webView.settings.apply {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            databaseEnabled = true
+            userAgentString = CHROME_MOBILE_UA
+            loadWithOverviewMode = true
+            useWideViewPort = true
+            setSupportZoom(true)
+            builtInZoomControls = false
+            displayZoomControls = false
+            textZoom = 75
+            mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
+            cacheMode = WebSettings.LOAD_DEFAULT
+            allowFileAccess = true
+            allowContentAccess = true
+            loadsImagesAutomatically = true
+            blockNetworkImage = false
+            mediaPlaybackRequiresUserGesture = false
+            javaScriptCanOpenWindowsAutomatically = true
+            setSupportMultipleWindows(false)
+        }
+        webView.setInitialScale(100)
+        webView.webChromeClient = WebChromeClient()
+        webView.webViewClient = object : WebViewClient() {
+            override fun onPageFinished(view: WebView?, url: String?) {
+                super.onPageFinished(view, url)
+                if (url != null && url.contains("facebook.com")) {
+                    tvWvStatus.text = "🌐 ${if (isDesktopMode) "DESKTOP" else "MOBILE"} | Loaded"
+                }
+            }
+        }
+        CookieManager.getInstance().setAcceptCookie(true)
+        CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true)
+        isWebViewReady = true
+    }
+
+    private fun injectCookieToWebView(cookie: String) {
+        try {
+            val cm = CookieManager.getInstance()
+            cm.removeAllCookies(null); cm.flush()
+            webView.clearCache(true); webView.clearHistory(); webView.clearFormData()
+            for (pair in cookie.split(";")) {
+                val t = pair.trim()
+                if (t.isNotEmpty()) {
+                    cm.setCookie(".facebook.com", t)
+                    cm.setCookie("https://www.facebook.com", t)
+                    cm.setCookie("https://m.facebook.com", t)
+                    cm.setCookie("https://web.facebook.com", t)
+                }
+            }
+            cm.flush()
+        } catch (e: Exception) { appendLog("[W] Cookie inject: ${e.localizedMessage}") }
+    }
+
+    private fun loginToWebView(cookie: String, uid: String) {
+        runOnUiThread {
+            try {
+                appendLog("[W] 🌐 Logging into WebView UID: $uid")
+                injectCookieToWebView(cookie)
+                webViewContainer.visibility = View.VISIBLE
+                tvWvStatus.text = "🌐 Logged in UID: $uid — reloading..."
+                webView.loadUrl("https://m.facebook.com/", mapOf("accept-language" to "en-US,en;q=0.9"))
+                Toast.makeText(this, "Logged in: $uid", Toast.LENGTH_SHORT).show()
+            } catch (e: Exception) { tvWvStatus.text = "⚠ ${e.localizedMessage}" }
+        }
+    }
+
+    private fun clearWebView() {
+        runOnUiThread {
+            try {
+                CookieManager.getInstance().removeAllCookies(null)
+                CookieManager.getInstance().flush()
+                webView.clearCache(true); webView.clearHistory(); webView.clearFormData()
+                webView.loadUrl("about:blank")
+                tvWvStatus.text = "🌐 Cleared"
+            } catch (e: Exception) { tvWvStatus.text = "⚠ ${e.localizedMessage}" }
+        }
+    }
+
+    private fun reloadWebView() {
+        runOnUiThread {
+            try {
+                val url = webView.url
+                if (url.isNullOrEmpty() || url == "about:blank")
+                    webView.loadUrl("https://m.facebook.com/", mapOf("accept-language" to "en-US,en;q=0.9"))
+                else webView.reload()
+                tvWvStatus.text = "🌐 Reloading..."
+            } catch (e: Exception) { tvWvStatus.text = "⚠ ${e.localizedMessage}" }
+        }
+    }
+
+    private fun toggleWebViewDesktop() {
+        isDesktopMode = !isDesktopMode
+        webView.settings.userAgentString = if (isDesktopMode) CHROME_DESKTOP_UA else CHROME_MOBILE_UA
+        webView.settings.useWideViewPort = true
+        webView.settings.loadWithOverviewMode = true
+        if (isDesktopMode) {
+            btnWvDesktop.text = "DESKTOP ON"
+            ViewCompat.setBackgroundTintList(btnWvDesktop, ColorStateList.valueOf(Color.parseColor("#4CAF50")))
+            btnWvDesktop.setTextColor(Color.BLACK)
+        } else {
+            btnWvDesktop.text = "DESKTOP OFF"
+            ViewCompat.setBackgroundTintList(btnWvDesktop, ColorStateList.valueOf(Color.parseColor("#37404F")))
+            btnWvDesktop.setTextColor(Color.WHITE)
+        }
+        webView.reload()
+    }
+
+    private fun loadLanguageSettings() {
+        selectedLanguage = getSharedPreferences("app_data", Context.MODE_PRIVATE)
+            .getString("selected_language", "Chinese") ?: "Chinese"
+    }
+
+    private fun loadNamePoolSettings() {
+        selectedNamePool = getSharedPreferences("app_data", Context.MODE_PRIVATE)
+            .getString("selected_name_pool", "Same as Language") ?: "Same as Language"
+    }
+
+    private fun loadBrowserSettings() {
+        selectedBrowser = getSharedPreferences("app_data", Context.MODE_PRIVATE)
+            .getString("selected_browser", "CHROME") ?: "CHROME"
+    }
+
+    private fun updateLanguageUI() { btnSelectLanguage.text = selectedLanguage }
+    private fun updateNamePoolUI() { btnSelectNamePool.text = if (selectedNamePool == "Same as Language") "Same Lang" else selectedNamePool }
+    private fun updateBrowserModeUI() {}
+
+    private fun showLanguageDialog() {
+        val names = LANGUAGE_OPTIONS.map { it.first }.toTypedArray()
+        val idx = LANGUAGE_OPTIONS.indexOfFirst { it.first == selectedLanguage }.coerceAtLeast(0)
+        AlertDialog.Builder(this).setTitle("Select Language 🌍")
+            .setSingleChoiceItems(names, idx) { dialog, which ->
+                selectedLanguage = LANGUAGE_OPTIONS[which].first
+                getSharedPreferences("app_data", Context.MODE_PRIVATE).edit()
+                    .putString("selected_language", selectedLanguage).apply()
+                updateLanguageUI(); updateSelectedInfoUI(); dialog.dismiss()
+            }.setNegativeButton("Cancel", null).show()
+    }
+
+    private fun showNamePoolDialog() {
+        val names = NAME_POOL_OPTIONS.toTypedArray()
+        val idx = NAME_POOL_OPTIONS.indexOf(selectedNamePool).coerceAtLeast(0)
+        AlertDialog.Builder(this).setTitle("Select Name Pool 👤")
+            .setSingleChoiceItems(names, idx) { dialog, which ->
+                selectedNamePool = NAME_POOL_OPTIONS[which]
+                getSharedPreferences("app_data", Context.MODE_PRIVATE).edit()
+                    .putString("selected_name_pool", selectedNamePool).apply()
+                updateNamePoolUI(); updateSelectedInfoUI(); dialog.dismiss()
+            }.setNegativeButton("Cancel", null).show()
+    }
+
+    private fun showSelectBrowserDialog() {
+        val options = arrayOf("🌐 Google Chrome", "🦊 Mozilla Firefox")
+        AlertDialog.Builder(this).setTitle("Browser Engine")
+            .setSingleChoiceItems(options, if (selectedBrowser == "FIREFOX") 1 else 0) { dialog, which ->
+                selectedBrowser = if (which == 1) "FIREFOX" else "CHROME"
+                getSharedPreferences("app_data", Context.MODE_PRIVATE).edit()
+                    .putString("selected_browser", selectedBrowser).apply()
+                updateBrowserModeUI(); updateSelectedInfoUI(); dialog.dismiss()
+            }.setNegativeButton("Cancel", null).show()
+    }
+
+    private fun updateNetworkModeButtons() {
+        applyButtonStyle(btnNetAuto,  networkMode == "AUTO")
+        applyButtonStyle(btnNetProxy, networkMode == "PROXY")
+    }
+
+    private fun applyButtonStyle(btn: Button, selected: Boolean) {
+        if (selected) {
+            ViewCompat.setBackgroundTintList(btn, ColorStateList.valueOf(Color.parseColor("#4CAF50")))
+            btn.setTextColor(Color.BLACK)
+        } else {
+            ViewCompat.setBackgroundTintList(btn, ColorStateList.valueOf(Color.parseColor("#37404F")))
+            btn.setTextColor(Color.WHITE)
+        }
+    }
+
+    private fun updateNameModeButtons() {
+        applyButtonStyle(btnNameAuto,   nameMode == "AUTO")
+        applyButtonStyle(btnNameManual, nameMode == "MANUAL")
+    }
+
+    private fun updateAccountCountButtons() {
+        applyButtonStyle(btnCount1, selectedAccountCount == 1)
+        applyButtonStyle(btnCount3, selectedAccountCount == 3)
+        applyButtonStyle(btnCount5, selectedAccountCount == 5)
+    }
+
+    private fun setAccountCount(n: Int) {
+        selectedAccountCount = n; updateAccountCountButtons(); updateSelectedInfoUI()
+    }
+
+    private fun updateSelectedInfoUI() {
+        val namePoolText = if (selectedNamePool == "Same as Language") "Same as Lang" else selectedNamePool
+        val nameText = if (nameMode == "AUTO") "AUTO" else "$manualFirstName $manualLastName"
+        val rangeText = if (selectedRange.isEmpty()) "-" else selectedRange
+        tvSelectedInfo.text = "Lang: $selectedLanguage | Names: $namePoolText\n" +
+                "Net: $networkMode | Name: $nameText\n" +
+                "Range: $rangeText | Count: $selectedAccountCount"
+    }
+
+    private fun saveProxySettings() {
+        getSharedPreferences("proxy_prefs", Context.MODE_PRIVATE).edit().apply {
+            putString("host", proxyHost); putInt("port", proxyPort)
+            putString("user", proxyUser); putString("pass", proxyPass); apply()
+        }
+    }
+
+    private fun loadProxySettings() {
+        val prefs = getSharedPreferences("proxy_prefs", Context.MODE_PRIVATE)
+        proxyHost = prefs.getString("host", "") ?: ""
+        proxyPort = prefs.getInt("port", 0)
+        proxyUser = prefs.getString("user", "") ?: ""
+        proxyPass = prefs.getString("pass", "") ?: ""
+    }
+
+    private fun showProxyDialog() {
+        val layout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(40, 30, 40, 30) }
+        val etServer = EditText(this).apply { hint = "Proxy Server"; setText(proxyHost) }
+        val etPort   = EditText(this).apply { hint = "Port"; inputType = InputType.TYPE_CLASS_NUMBER; setText(if (proxyPort > 0) proxyPort.toString() else "") }
+        val etUser   = EditText(this).apply { hint = "Username"; setText(proxyUser) }
+        val etPass   = EditText(this).apply { hint = "Password"; inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD; setText(proxyPass) }
+        val tvResult = TextView(this).apply { setTextColor(Color.GREEN); textSize = 12f; setPadding(0, 14, 0, 14) }
+        val btnTest  = Button(this).apply {
+            text = "TEST"
+            ViewCompat.setBackgroundTintList(this, ColorStateList.valueOf(Color.parseColor("#00FFFF")))
+            setTextColor(Color.BLACK)
+        }
+        layout.addView(etServer); layout.addView(etPort); layout.addView(etUser)
+        layout.addView(etPass); layout.addView(btnTest); layout.addView(tvResult)
+
+        btnTest.setOnClickListener {
+            val host = etServer.text.toString().trim()
+            val portStr = etPort.text.toString().trim()
+            val user = etUser.text.toString().trim()
+            val pass = etPass.text.toString().trim()
+            if (host.isEmpty() || portStr.isEmpty()) { tvResult.setTextColor(Color.RED); tvResult.text = "Need server & port"; return@setOnClickListener }
+            tvResult.setTextColor(Color.YELLOW); tvResult.text = "Testing..."
+            Thread {
+                try {
+                    val port = portStr.toInt()
+                    val proxy = Proxy(Proxy.Type.HTTP, InetSocketAddress(host, port))
+                    val tb = OkHttpClient.Builder().proxy(proxy)
+                        .connectTimeout(12, TimeUnit.SECONDS).readTimeout(12, TimeUnit.SECONDS)
+                    if (user.isNotEmpty() && pass.isNotEmpty()) {
+                        tb.proxyAuthenticator { _, response ->
+                            if (response.request.header("Proxy-Authorization") != null) return@proxyAuthenticator null
+                            response.request.newBuilder().header("Proxy-Authorization", Credentials.basic(user, pass)).build()
+                        }
+                    }
+                    val res = tb.build().newCall(Request.Builder().url("https://ipinfo.io/json").build()).execute()
+                    val body = res.body?.string() ?: ""
+                    if (res.code == 200) {
+                        val js = JSONObject(body)
+                        runOnUiThread { tvResult.setTextColor(Color.GREEN); tvResult.text = "✅ IP: ${js.optString("ip")}\nCountry: ${js.optString("country")}" }
+                    } else runOnUiThread { tvResult.setTextColor(Color.RED); tvResult.text = "HTTP ${res.code}" }
+                } catch (e: Exception) {
+                    runOnUiThread { tvResult.setTextColor(Color.RED); tvResult.text = "❌ ${e.localizedMessage}" }
+                }
+            }.start()
+        }
+
+        AlertDialog.Builder(this).setTitle("Proxy Settings").setView(layout)
+            .setPositiveButton("SAVE") { _, _ ->
+                proxyHost = etServer.text.toString().trim()
+                proxyPort = etPort.text.toString().toIntOrNull() ?: 0
+                proxyUser = etUser.text.toString().trim()
+                proxyPass = etPass.text.toString().trim()
+                saveProxySettings()
+                Toast.makeText(this, "Saved", Toast.LENGTH_SHORT).show()
+            }.setNegativeButton("Cancel", null).show()
+    }
+
+    private fun showManualNameDialog() {
+        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(40, 30, 40, 30) }
+        val etFirst = EditText(this).apply { hint = "First Name"; setText(manualFirstName); setTextColor(Color.WHITE); textSize = 13f }
+        val etLast  = EditText(this).apply {
+            hint = "Last Name"; setText(manualLastName); setTextColor(Color.WHITE); textSize = 13f
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = 8 }
+        }
+        root.addView(etFirst); root.addView(etLast)
+        AlertDialog.Builder(this).setTitle("✏️ MANUAL NAME").setView(root)
+            .setPositiveButton("SAVE") { _, _ ->
+                val fn = etFirst.text.toString().trim()
+                val ln = etLast.text.toString().trim()
+                if (fn.isEmpty() || ln.isEmpty()) { Toast.makeText(this, "Both required!", Toast.LENGTH_LONG).show(); return@setPositiveButton }
+                manualFirstName = fn; manualLastName = ln; nameMode = "MANUAL"
+                updateNameModeButtons(); updateSelectedInfoUI()
+            }.setNegativeButton("Cancel", null).show()
+    }
+
+    private fun renderBatchAccounts() {
+        val snapshot = synchronized(currentBatchAccounts) { currentBatchAccounts.toList() }
+        if (snapshot.isEmpty()) { layoutBatchAccounts.visibility = View.GONE; return }
+        layoutBatchAccounts.visibility = View.VISIBLE
+        listBatchAccounts.removeAllViews()
+        val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        for ((index, acc) in snapshot.withIndex()) {
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+                setBackgroundColor(Color.parseColor("#1B2D40")); setPadding(8, 6, 8, 6)
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = 3 }
+            }
+            val tvInfo = TextView(this).apply {
+                text = "#${index + 1}  +${acc.number}  ${acc.name}"
+                setTextColor(Color.WHITE); textSize = 10f; typeface = Typeface.MONOSPACE; setPadding(0, 0, 8, 0)
+            }
+            row.addView(tvInfo, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            val btnCopy = Button(this).apply {
+                text = "📋"; textSize = 11f; setTypeface(null, Typeface.BOLD)
+                setTextColor(Color.BLACK)
+                ViewCompat.setBackgroundTintList(this, ColorStateList.valueOf(Color.parseColor("#00FFFF")))
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (32 * resources.displayMetrics.density).toInt())
+                setOnClickListener {
+                    cm.setPrimaryClip(ClipData.newPlainText("Number", "+${acc.number}"))
+                    Toast.makeText(this@MainActivity, "Copied", Toast.LENGTH_SHORT).show()
+                }
+            }
+            row.addView(btnCopy); listBatchAccounts.addView(row)
+        }
+    }
+
+    private fun copyAllBatchNumbers() {
+        val snapshot = synchronized(currentBatchAccounts) { currentBatchAccounts.toList() }
+        if (snapshot.isEmpty()) return
+        val allNumbers = snapshot.joinToString("\n") { "+${it.number}  ${it.name}" }
+        (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Numbers", allNumbers))
+        Toast.makeText(this, "Copied ${snapshot.size}!", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun startConsolePolling() {
+        if (isConsolePolling) return
+        isConsolePolling = true
+        consolePollThread = Thread {
+            while (isConsolePolling) {
+                try {
+                    fetchConsoleOnce()
+                    fetchLiveAccessRanges()
+                }
+                catch (e: Exception) { runOnUiThread { tvConsoleFooter.text = "⚠ ${e.localizedMessage}" } }
+                try { Thread.sleep(POLL_INTERVAL_MS) } catch (e: InterruptedException) { break }
+            }
+        }
+        consolePollThread?.start()
+    }
+
+    private fun stopConsolePolling() {
+        isConsolePolling = false; consolePollThread?.interrupt(); consolePollThread = null
+    }
+
+    private fun isFacebookHit(h: JSONObject): Boolean {
+        val sid = h.optString("sid", "").lowercase()
+        val msg = h.optString("message", "").lowercase()
+        return sid.contains("facebook") || msg.contains("facebook")
+    }
+
+    private fun fetchLiveAccessRanges() {
+        try {
+            val apiBase = decodeB64(API_BASE_B64)
+            val req = Request.Builder().url("$apiBase/liveaccess")
+                .addHeader("mauthapi", getConsoleApiKey())
+                .addHeader("Accept", "application/json").get().build()
+            val res = buildInsecureClient(null, useProxy = false).newCall(req).execute()
+            val body = res.body?.string() ?: return
+            val js = JSONObject(body)
+            val data = js.optJSONObject("data") ?: js
+            val services = data.optJSONArray("services") ?: JSONArray()
+            val fetchedRanges = mutableListOf<String>()
+            for (i in 0 until services.length()) {
+                val srv = services.optJSONObject(i) ?: continue
+                val sid = srv.optString("sid", "")
+                if (sid.equals("FACEBOOK", ignoreCase = true)) {
+                    val rangesArr = srv.optJSONArray("ranges") ?: JSONArray()
+                    for (r in 0 until rangesArr.length()) {
+                        val rStr = rangesArr.optString(r, "")
+                        if (rStr.isNotEmpty()) fetchedRanges.add(rStr)
+                    }
+                }
+            }
+            synchronized(liveFacebookRanges) {
+                liveFacebookRanges.clear()
+                liveFacebookRanges.addAll(fetchedRanges)
+            }
+            runOnUiThread { renderLiveFacebookRanges() }
+        } catch (e: Exception) {}
+    }
+
+    private fun renderLiveFacebookRanges() {
+        listLiveFacebookRanges.removeAllViews()
+        val snapshot = synchronized(liveFacebookRanges) { liveFacebookRanges.toList() }
+        tvLiveRangeStats.text = "Live Facebook Ranges: ${snapshot.size}   |   Last: $consoleLastUpdate"
+        if (snapshot.isEmpty()) {
+            listLiveFacebookRanges.addView(TextView(this).apply {
+                text = "No Live Facebook Ranges available"
+                setTextColor(Color.parseColor("#8892C8"))
+                textSize = 11f; gravity = Gravity.CENTER
+                setPadding(16, 20, 16, 20); typeface = Typeface.MONOSPACE
+            })
+            return
+        }
+
+        var currentRow: LinearLayout? = null
+        for ((idx, range) in snapshot.withIndex()) {
+            if (idx % 3 == 0) {
+                currentRow = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply { bottomMargin = 6 }
+                }
+                listLiveFacebookRanges.addView(currentRow)
+            }
+            val btnRange = Button(this).apply {
+                text = range
+                textSize = 10f
+                typeface = Typeface.MONOSPACE
+                setTextColor(Color.parseColor("#69F0AE"))
+                ViewCompat.setBackgroundTintList(this, ColorStateList.valueOf(Color.parseColor("#1E2540")))
+                layoutParams = LinearLayout.LayoutParams(0, (38 * resources.displayMetrics.density).toInt(), 1f).apply {
+                    if (idx % 3 != 0) marginStart = (6 * resources.displayMetrics.density).toInt()
+                }
+                setOnClickListener { selectRangeFromConsole(range) }
+            }
+            currentRow?.addView(btnRange)
+        }
+    }
+
+    private fun fetchConsoleOnce() {
+        try {
+            val apiBase = decodeB64(API_BASE_B64)
+            val req = Request.Builder().url("$apiBase$CONSOLE_ENDPOINT")
+                .addHeader("mauthapi", getConsoleApiKey())
+                .addHeader("Accept", "application/json").get().build()
+            val res = buildInsecureClient(null, useProxy = false).newCall(req).execute()
+            val body = res.body?.string() ?: return
+            val js = JSONObject(body)
+            val data = js.optJSONObject("data") ?: js
+            val hitsArr = data.optJSONArray("hits") ?: JSONArray()
+            consoleTotalSeen = maxOf(consoleTotalSeen, hitsArr.length())
+            val newHits = mutableListOf<ConsoleHit>()
+            for (i in 0 until hitsArr.length()) {
+                val h = hitsArr.optJSONObject(i) ?: continue
+                if (!isFacebookHit(h)) continue
+                val sid = h.optString("sid", "")
+                val range = h.optString("range", "-")
+                val time = h.optLong("time", 0L)
+                val message = h.optString("message", "")
+                val uid = "$sid|$range|$time|$message"
+                if (uid in consoleSeenIds) continue
+                consoleSeenIds.add(uid)
+                newHits.add(ConsoleHit(sid, range, time, message, extractCode(message)))
+            }
+            newHits.sortByDescending { it.time }
+            consoleHits.addAll(0, newHits)
+            while (consoleHits.size > 100) consoleHits.removeAt(consoleHits.size - 1)
+            consoleLastUpdate = SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date())
+            runOnUiThread { renderConsoleHits(); updateConsoleStats(); tvConsoleFooter.text = "✅ Tap any row to select range" }
+        } catch (e: Exception) {
+            runOnUiThread { tvConsoleFooter.text = "⚠ ${e.localizedMessage}" }
+        }
+    }
+
+    private fun updateConsoleStats() {
+        tvConsoleStats.text = "Seen: $consoleTotalSeen   |   FB Hits: ${consoleHits.size}   |   Last: $consoleLastUpdate"
+    }
+
+    private fun renderConsoleHits() {
+        listConsoleHits.removeAllViews()
+        if (consoleHits.isEmpty()) {
+            listConsoleHits.addView(TextView(this).apply {
+                text = "No FB hits yet..."
+                setTextColor(Color.parseColor("#4A5280")); textSize = 11f; gravity = Gravity.CENTER
+                setPadding(20, 40, 20, 40); typeface = Typeface.MONOSPACE
+            }); return
+        }
+        for ((index, h) in consoleHits.withIndex()) {
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                setBackgroundColor(if (index < 5) Color.parseColor("#1B2D40") else Color.parseColor("#1A1D2E"))
+                setPadding(6, 6, 6, 6)
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = 1 }
+            }
+            val timeStr = SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date(h.time))
+            val codeStr = if (h.code.isEmpty()) "-" else h.code
+            row.addView(makeConsoleText(timeStr,                   "#4A5280", 1f))
+            row.addView(makeConsoleText(h.range,                   "#7EB8FF", 1.4f))
+            row.addView(makeConsoleText(codeStr,                   "#FFD166", 1.2f, bold = true))
+            row.addView(makeConsoleText(shortMessage(h.message, 60),"#C5CAE9", 3f))
+            row.setOnClickListener { selectRangeFromConsole(h.range) }
+            listConsoleHits.addView(row)
+        }
+    }
+
+    private fun makeConsoleText(text: String, colorHex: String, weight: Float, bold: Boolean = false): TextView {
+        return TextView(this).apply {
+            this.text = text
+            setTextColor(Color.parseColor(colorHex))
+            textSize = 10f; typeface = Typeface.MONOSPACE
+            if (bold) setTypeface(null, Typeface.BOLD)
+            maxLines = 2
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, weight)
+        }
+    }
+
+    private fun selectRangeFromConsole(range: String) {
+        if (range.isEmpty() || range == "-") { Toast.makeText(this, "Invalid range", Toast.LENGTH_SHORT).show(); return }
+        selectedRange = range; updateSelectedInfoUI()
+        Toast.makeText(this, "Range selected: $range", Toast.LENGTH_SHORT).show()
+        showPage("setup")
+    }
+
+    private fun useManualRangeFromConsole() {
+        val manual = etManualRangeConsole.text.toString().trim().uppercase()
+        if (manual.isEmpty()) { Toast.makeText(this, "Enter range", Toast.LENGTH_SHORT).show(); return }
+        if (!manual.contains("X") || manual.count { it == 'X' } < 2) { Toast.makeText(this, "Use at least 2 X", Toast.LENGTH_LONG).show(); return }
+        etManualRangeConsole.setText("")
+        selectRangeFromConsole(manual)
+    }
+
+    private fun extractCode(message: String): String {
+        if (message.isEmpty()) return ""
+        Regex("\\b(\\d{3})[-\\s](\\d{3})\\b").find(message)?.let { return it.groupValues[1] + it.groupValues[2] }
+        Regex("\\b(\\d{6})\\b").find(message)?.let { return it.groupValues[1] }
+        Regex("\\b(\\d{4,5})\\b").find(message)?.let { return it.groupValues[1] }
+        return ""
+    }
+
+    private fun shortMessage(msg: String, limit: Int): String {
+        if (msg.isEmpty()) return ""
+        val one = msg.replace(Regex("\\s+"), " ").trim()
+        return if (one.length > limit) one.substring(0, limit) + "..." else one
+    }
+
+    private fun onStartProcess() {
+        if (selectedRange.isEmpty()) { Toast.makeText(this, "Select range first!", Toast.LENGTH_LONG).show(); return }
+        if (isRunning) { Toast.makeText(this, "Already running", Toast.LENGTH_SHORT).show(); return }
+        if (networkMode == "PROXY" && (proxyHost.isEmpty() || proxyPort == 0)) {
+            Toast.makeText(this, "Set proxy first", Toast.LENGTH_SHORT).show()
+            showProxyDialog(); return
+        }
+        synchronized(currentBatchAccounts) { currentBatchAccounts.clear() }
+        renderBatchAccounts()
+        if (selectedAccountCount == 1) {
+            webViewContainer.visibility = View.VISIBLE
+            runOnUiThread { clearWebView() }
+        } else {
+            webViewContainer.visibility = View.GONE
+        }
+        isRunning = true
+        val totalCount  = selectedAccountCount
+        val customFirst = if (nameMode == "MANUAL") manualFirstName else null
+        val customLast  = if (nameMode == "MANUAL") manualLastName else null
+        val range       = selectedRange
+        val password    = etPassword.text.toString().ifEmpty { "arafat1234" }
+        val version     = when (spinnerEngine.selectedItemPosition) {
+            0 -> "v1"
+            1 -> "v3"
+            else -> "v4"
+        }
+        val language    = selectedLanguage
+        val namePool    = selectedNamePool
+
+        appendLog("\n═══════════════════════════════════")
+        appendLog("🎯 BATCH STARTED")
+        appendLog("Engine: $version | Lang: $language | Names: $namePool")
+        appendLog("Mode: $networkMode | Count: $totalCount")
+        appendLog("Range: $range")
+        appendLog("═══════════════════════════════════")
+
+        Thread {
+            try {
+                var remaining = totalCount; var batchNum = 1; var processedSoFar = 0
+                val totalBatches = (totalCount + MAX_BATCH_PARALLEL - 1) / MAX_BATCH_PARALLEL
+                while (remaining > 0 && isRunning) {
+                    val thisBatch = minOf(MAX_BATCH_PARALLEL, remaining)
+                    appendLog("\n[*] BATCH $batchNum/$totalBatches: $thisBatch thread(s)")
+                    val threads = mutableListOf<Thread>()
+                    for (i in 1..thisBatch) {
+                        val threadIdx = processedSoFar + i
+                        val t = Thread { createOneAccount(version, language, namePool, range, password, customFirst, customLast, threadIdx, totalCount) }
+                        threads.add(t); t.start()
+                    }
+                    for (t in threads) { try { t.join() } catch (e: Exception) {} }
+                    processedSoFar += thisBatch; remaining -= thisBatch; batchNum++
+                }
+                runOnUiThread { appendLog("\n[✓] BATCH COMPLETE — $totalCount"); isRunning = false }
+            } catch (e: Exception) { appendLog("[!] Batch Error: ${e.localizedMessage}"); isRunning = false }
+        }.start()
+    }
+
+    private fun createOneAccount(version: String, language: String, namePool: String, range: String, password: String, customFirst: String?, customLast: String?, threadNum: Int, totalThreads: Int) {
+        val tag = "[T$threadNum/$totalThreads]"
+        try {
+            appendLog("$tag 🔍 Checking via Mobile IP...")
+            var freePhone: String? = null
+            for (attempt in 1..MAX_NUM_ATTEMPTS) {
+                if (!isRunning) { appendLog("$tag ⏹ Stopped"); return }
+                val nd = fetchLiveNumber(range)
+                if (nd == null) { Thread.sleep(800); continue }
+                val fullNumber = nd.optString("full_number", "").trim().trimStart('+').replace(Regex("\\D"), "")
+                if (fullNumber.isEmpty() || fullNumber in panelUsed) { Thread.sleep(600); continue }
+                val (status, desc) = checkNumberGraphql(fullNumber)
+                when (status) {
+                    "free"  -> { panelUsed.add(fullNumber); appendLog("$tag ✅ FREE: +$fullNumber"); freePhone = fullNumber }
+                    "taken" -> { panelUsed.add(fullNumber); appendLog("$tag ⏭ Taken: +$fullNumber"); Thread.sleep(500) }
+                    else    -> { appendLog("$tag ⚠ Error: $desc"); Thread.sleep(700) }
+                }
+                if (freePhone != null) break
+            }
+            if (freePhone == null) { appendLog("$tag ✗ No free number"); return }
+
+            val useProxyForCreation = (networkMode == "PROXY")
+            appendLog("$tag 🏗 Creating +$freePhone | Engine=$version | lang=$language")
+            val res = createAccount(version, language, namePool, freePhone, password, customFirst, customLast, useProxy = useProxyForCreation)
+
+            if (res.optBoolean("ok", false)) {
+                val uid    = res.optString("uid")
+                val cookie = res.optString("cookie")
+                val name   = res.optString("name")
+                appendLog("$tag ✓ CREATED: $name | +$freePhone | UID: $uid")
+                val newAcc = SavedAccount(name, freePhone, uid, password, cookie)
+                synchronized(savedAccounts) { savedAccounts.add(0, newAcc); saveAccountsToPrefs() }
+                synchronized(currentBatchAccounts) { currentBatchAccounts.add(0, newAcc) }
+                runOnUiThread { renderBatchAccounts(); renderMyNumbersList() }
+                startOtpWatcher(freePhone, uid, password)
+                if (totalThreads == 1) { appendLog("$tag 🌐 Auto-login to WebView..."); loginToWebView(cookie, uid) }
+            } else {
+                appendLog("$tag ✗ Failed: ${res.optString("reason")}")
+                if (totalThreads == 1) runOnUiThread { tvWvStatus.text = "⚠ Create failed: ${res.optString("reason")}" }
+            }
+        } catch (e: Exception) { appendLog("$tag ✗ Error: ${e.localizedMessage}") }
+    }
+
+    private fun onStopProcess() { isRunning = false; appendLog("[!] Stop requested.") }
+
+    private fun togglePasswordVisibility() {
+        isPasswordVisible = !isPasswordVisible
+        etPassword.inputType = if (isPasswordVisible) InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+        else InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+        btnTogglePass.text = if (isPasswordVisible) "HIDE" else "SHOW"
+        etPassword.setSelection(etPassword.text.length)
+    }
+
+    private fun createAccount(version: String, language: String, namePool: String, number: String, password: String, customFirst: String? = null, customLast: String? = null, useProxy: Boolean = false): JSONObject {
+        val result = JSONObject()
+        try {
+            val sesJar = object : CookieJar {
+                val store = mutableMapOf<String, MutableList<Cookie>>()
+                override fun saveFromResponse(url: HttpUrl, cookies: List<Cookie>) {
+                    val list = store.getOrPut(url.host) { mutableListOf() }
+                    for (cookie in cookies) { list.removeAll { it.name == cookie.name }; list.add(cookie) }
+                }
+                override fun loadForRequest(url: HttpUrl): List<Cookie> = store[url.host] ?: emptyList()
+                fun getDict(): Map<String, String> {
+                    val m = mutableMapOf<String, String>()
+                    for (list in store.values) { for (c in list) m[c.name] = c.value }
+                    return m
+                }
+            }
+            val localClient = buildInsecureClient(sesJar, useProxy = useProxy)
+            val langCode   = getLanguageCodeFor(language)
+            val acceptLang = buildAcceptLanguageFor(langCode)
+
+            val (firstPool, lastPool) = getNamePool(namePool)
+            val firstname = if (!customFirst.isNullOrEmpty()) customFirst else firstPool.random()
+            val lastname  = if (!customLast.isNullOrEmpty()) customLast else lastPool.random()
+            val cleanNum  = number.replace(Regex("\\D"), "")
+            val bdDay = (1..28).random(); val bdMonth = (1..12).random(); val bdYear = (1993..2003).random()
+            val nowSec = System.currentTimeMillis() / 1000
+
+            // ══════════════════════════════════════════════════════════
+            // ENGINE: V1 LIMITED (CURL REQUEST SUPPORT)
+            // ══════════════════════════════════════════════════════════
+            if (version == "v1") {
+                val url = "https://limited.facebook.com/reg/submit/?app_id=103&multi_step_form=1&skip_suma=0&shouldForceMTouch=1"
+                val lsdVal = "AdSP6w7CNxwsCxmloZZmZAHSwWQ"
+                val jazoestVal = "25024"
+
+                val formBuilder = FormBody.Builder()
+                    .add("ccp", "2")
+                    .add("reg_instance", UUID.randomUUID().toString().replace("-", "").take(24))
+                    .add("submission_request", "true")
+                    .add("helper", "")
+                    .add("reg_impression_id", UUID.randomUUID().toString())
+                    .add("ns", "1")
+                    .add("zero_header_af_client", "")
+                    .add("app_id", "103")
+                    .add("logger_id", UUID.randomUUID().toString())
+                    .add("waterfall_id", UUID.randomUUID().toString())
+                    .add("field_names[0]", "firstname")
+                    .add("firstname", firstname)
+                    .add("lastname", lastname)
+                    .add("field_names[1]", "birthday_wrapper")
+                    .add("birthday_day", bdDay.toString())
+                    .add("birthday_month", bdMonth.toString())
+                    .add("birthday_year", bdYear.toString())
+                    .add("age_step_input", "")
+                    .add("did_use_age", "false")
+                    .add("field_names[2]", "reg_email__")
+                    .add("reg_email__", cleanNum)
+                    .add("field_names[3]", "sex")
+                    .add("sex", "2")
+                    .add("preferred_pronoun", "")
+                    .add("custom_gender", "")
+                    .add("field_names[4]", "reg_passwd__")
+                    .add("reg_passwd__", password)
+                    .add("was_shown_name_suggestions", "false")
+                    .add("did_use_suggested_name", "false")
+                    .add("use_custom_gender", "false")
+                    .add("guid", "")
+                    .add("pre_form_step", "")
+                    .add("submit", "Sign up")
+                    .add("fb_dtsg", "NAfzJC-11xLMtqyvWJxkzBR6V0G72bgr7ut2cNHSBxoue8ATpblieBg:0:0")
+                    .add("jazoest", jazoestVal)
+                    .add("lsd", lsdVal)
+                    .add("__dyn", "0wzpawlEnwm8_Bg9ppoW5UdE4a2i5U4e0C86u7E39x60zU3ex608ewk9E4W0pKq0FE6S0x81vohw73wGwcq1GwqU2YwbK0oi0zE1jU1soG0hi0Lo6-0Co1kU1UU3jwea")
+                    .add("__csr", "")
+                    .add("__hsdp", "")
+                    .add("__hblp", "")
+                    .add("__sjsp", "")
+                    .add("__req", "g")
+                    .add("__fmt", "1")
+                    .add("__a", "AY3yd52QKi0PXvPoheNhUdtxOsYWq9G2GRLFs6yu30MKQ0zRjeddugs9YnFsUf2RXfDtpA2I2qSuzlZVCM9nvhtCt55DL7Zs1ag")
+                    .add("__user", "0")
+
+                val req = Request.Builder().url(url)
+                    .header("User-Agent", "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Mobile Safari/537.36")
+                    .header("Content-Type", "application/x-www-form-urlencoded")
+                    .header("sec-ch-ua-platform", "\"Android\"")
+                    .header("sec-ch-ua", "\"Not-A.Brand\";v=\"99\", \"Android WebView\";v=\"157\", \"Chromium\";v=\"157\"")
+                    .header("x-response-format", "JSONStream")
+                    .header("sec-ch-ua-mobile", "?1")
+                    .header("x-asbd-id", "359341")
+                    .header("x-fb-entry-nonce", "QMejKzZX")
+                    .header("x-fb-lsd", lsdVal)
+                    .header("x-requested-with", "XMLHttpRequest")
+                    .header("origin", "https://limited.facebook.com")
+                    .header("sec-fetch-site", "same-origin")
+                    .header("sec-fetch-mode", "cors")
+                    .header("sec-fetch-dest", "empty")
+                    .header("referer", "https://limited.facebook.com/reg/?cid=103&refsrc=deprecated&soft=hjk")
+                    .header("accept-language", acceptLang)
+                    .header("priority", "u=1, i")
+                    .post(formBuilder.build())
+                    .build()
+
+                val res = localClient.newCall(req).execute()
+                val resBody = res.body?.string() ?: ""
+                res.body?.close()
+
+                val ck = sesJar.getDict()
+                val cUser = ck["c_user"] ?: ""
+                val datrOut = ck["datr"] ?: ""
+                val checkpoint = ck["checkpoint"] ?: ""
+
+                var finalUid = cUser
+                if (finalUid.isEmpty() || finalUid == "0") {
+                    Regex("\"(?:c_user|id|account_id|uid)\"\\s*:\\s*\"?(\\d{8,})\"?").find(resBody)?.let {
+                        finalUid = it.groupValues[1]
+                    }
+                }
+
+                if (finalUid.isNotEmpty() && finalUid != "0") {
+                    result.put("ok", true); result.put("uid", finalUid)
+                    result.put("name", "$firstname $lastname"); result.put("number", cleanNum)
+                    result.put("cookie", buildFbCookie(ck, datrOut, finalUid, langCode))
+                } else if (checkpoint.isNotEmpty() || resBody.lowercase().contains("checkpoint")) {
+                    result.put("ok", false); result.put("reason", "CHECKPOINT")
+                } else {
+                    val errorMsg = Regex("\"description\"\\s*:\\s*\"([^\"]+)\"").find(resBody)?.groupValues?.get(1)
+                        ?: Regex("\"error_summary\"\\s*:\\s*\"([^\"]+)\"").find(resBody)?.groupValues?.get(1)
+                        ?: "FAILED / NO c_user"
+                    result.put("ok", false); result.put("reason", errorMsg)
+                }
+                return result
+            }
+
+            // ══════════════════════════════════════════════════════════
+            // ENGINE: V3 STANDARD & V4 CAA
+            // ══════════════════════════════════════════════════════════
+            var lsd = ""; var jazoest = ""; var datr = ""; var ua = ""
+            var contactValue = ""; var nextUriVal: Any = JSONObject.NULL
+            var formattedPass = ""; var referer = ""
+            val extraFields = mutableMapOf<String, String>()
+
+            if (version == "v3") {
+                lsd = V3_LSD; jazoest = V3_JAZOEST; datr = V3_DATR; ua = V3_UA
+                contactValue = cleanNum; nextUriVal = JSONObject.NULL; formattedPass = "#PWD_BROWSER:0:$nowSec:$password"
+                referer = "https://www.facebook.com/reg/?locale=$langCode&entry_point=login&next="
+                extraFields.apply {
+                    put("__req", "a"); put("__hs", "20745.HYP:comet_plat_default_pkg.2.1...0"); put("dpr", "1")
+                    put("__ccg", "EXCELLENT"); put("__rev", "1050806504"); put("__s", "omt8qa:laskej:apje4u")
+                    put("__hsi", "7698319890411026009")
+                    put("__dyn", "7xe6E5q5U5ObwKBAg5S1Dxu13w8CewSwMwNw9G2S0lW4o0B-q1ew2io2awpUO0n24oaEd82lwv89k2C1Fwc60D82IzXwae4UaEW0Loco5G0zK5o4q0HU1IEGdwtU2ewbS1Lwqo15E6O1Fwce2eU5SEb87u0xE2Tw3C8doS1DwTw")
+                    put("__csr", "l2cath-xknaD9Oj-yFfOnWHKCJtWnAqHHp9HOvJkBlPllqvWiRnOiHRpb8O9fOfjBFr_CDAVmu-HgDGJmsyHFGBifvWOWzFt9_AnQqhlylj9LpLHCR9AWyrFlKGCR4QbHClFfxibGegmAAnhA2C0CUCdwmouwKxK5U4a2maykEeUeE4K0lW0K85y4o2hwLKm0yoK0HE14HDG2u6E3Ow4Bwop40G-E3CAxy0j61YwbS4o9o39w41g0oNw1oK00yNU0caQ00r0u01-5o22w0T3w0Nqw0glm1hw")
+                    put("__hsdp", "geN77CwOSCEmoK48sm3q1nwDxO0CC10w8CE1YA0ldy1M04Pe0ty0lO02N600V1o0rzw0yNw")
+                    put("__hblp", "04Fw1hS1Xw76wio0c3o0T20qy0ty1jwdu320FE0xq06EU2zw4bw0DUw0kvo0eTo0xe020K0p209GU4W0ZE2Kw2cU4S02b60aYwLwn8d8")
+                    put("__sjsp", "geN4Iqq3bqqxpyUgxNodE5u2u782qo420yqw7Og1kS870"); put("__comet_req", "102")
+                    put("__spin_r", "1050806504"); put("__spin_b", "trunk"); put("__spin_t", "1792404775")
+                    put("qpl_active_flow_ids", "250359044,516759044"); put("fb_api_caller_class", "RelayModern")
+                    put("fb_api_req_friendly_name", "useCAARegistrationFormSubmitMutation"); put("server_timestamps", "true")
+                    put("doc_id", DOC_ID_REGISTER); put("fb_api_analytics_tags", "[\"qpl_active_flow_ids=250359044,516759801\"]")
+                    put("locale", langCode)
+                }
+            } else {
+                lsd = V4_LSD; jazoest = V4_JAZOEST; datr = V4_DATR; ua = V4_UA
+                contactValue = "+$cleanNum"; nextUriVal = "undefined"; formattedPass = "#PWD_BROWSER:0:$nowSec:$password"
+                referer = "https://www.facebook.com/reg/?locale=$langCode&entry_point=login"
+                extraFields.apply {
+                    put("__req", "5"); put("__hs", "20760.HYP:comet_plat_default_pkg.2.1...0"); put("dpr", "2")
+                    put("__ccg", "EXCELLENT"); put("__rev", "1052834804"); put("__s", "iwszsb:uysatj:iiejf1")
+                    put("__hsi", "7703874124796132294")
+                    put("__dyn", "7xe6E5q5U5ObwKBAg5S1Dxu13w8CewSwMwNw9G2S0lW4o0B-q1ew2io2awpUO0n24oaEd82lwv89k2C1Fwc60D82IzXwae4UaEW0Loco5G0zK5o4q0HU1IEGdwtU2ewbS1Lwqo15E6O0iS2eU5SEb87u0_8460eowRzo6u3u")
+                    put("__csr", "gmYQjsRviFlbFEWd9KOik8OjhQGhQyeAlTtaF2IWV4DSVajZqiL8EzAh8FBGRbiRpbGV7KLKFQCAjYPGTFbL8O9HRnAK9RdshgxJWheHHh2ughHlpFfBz9WGaBAAg-6kawtHyp8cWzHwkEqwrUtwqGwko7ym1twtU2Vwi87Om78iwDwcK10ws84e0inBUfUeU27we10crwYoaE6W0zo2Nz82uwDAw5Pw6uwywJyE0fbE1B8760c1w0oEk00v1y01Tyo0e4U0ogw1aCbQ")
+                    put("__hsdp", "g8An1ehgwJ5-fxpU888p8eonwQwio84E6Wu0Ue1Uo8K0npy1M05HK0nW0edw044qw16q01jRw14G")
+                    put("__hblp", "03EE1Xawde08gw0gm815o35w6ww5-w57w7AwgUswe-0XE0mEw25E1S80Cm03De03h-02tu05_UcoaE0tPw16q0QE3sw1VO0KU0avo6W04iE")
+                    put("__sjsp", "g8An1eiB6HhvzUmu2226i3C5Ud84C21a1KDwe3wu62bw5Sows"); put("__comet_req", "102")
+                    put("__spin_r", "1052834804"); put("__spin_b", "trunk"); put("__spin_t", "1793697971")
+                    put("qpl_active_flow_ids", "250359044,516759801"); put("fb_api_caller_class", "RelayModern")
+                    put("fb_api_req_friendly_name", "useCAARegistrationFormSubmitMutation"); put("server_timestamps", "true")
+                    put("doc_id", DOC_ID_REGISTER); put("fb_api_analytics_tags", "[\"qpl_active_flow_ids=250359044,516759801\"]")
+                    put("locale", langCode)
+                }
+            }
+
+            val regData = JSONObject().apply {
+                put("birthday_day", bdDay); put("birthday_month", bdMonth); put("birthday_year", bdYear)
+                put("contactpoint", JSONObject().put("sensitive_string_value", contactValue))
+                put("contactpoint_type", "PHONE"); put("custom_gender", ""); put("did_use_age", false)
+                put("firstname", JSONObject().put("sensitive_string_value", firstname))
+                put("fullname", JSONObject().put("sensitive_string_value", "")); put("ig_age_block_data", JSONObject.NULL)
+                put("lastname", JSONObject().put("sensitive_string_value", lastname))
+                put("preferred_pronoun", JSONObject.NULL)
+                put("reg_passwd__", JSONObject().put("sensitive_string_value", formattedPass))
+                put("sex", "FEMALE"); put("use_custom_gender", false)
+                put("username", JSONObject().put("sensitive_string_value", ""))
+            }
+
+            val variables = JSONObject().apply {
+                put("input", JSONObject().apply {
+                    put("actor_id", "0"); put("client_mutation_id", UUID.randomUUID().toString())
+                    put("machine_id", ""); put("next_uri", nextUriVal); put("reg_data", regData)
+                    put("sk_pipa_consent_given", JSONObject.NULL); put("waterfall_id", UUID.randomUUID().toString())
+                    put("locale", langCode); put("reg_flow_locale", langCode)
+                })
+            }
+
+            val fbBuilder = FormBody.Builder().apply {
+                for ((k, v) in extraFields) add(k, v)
+                add("lsd", lsd); add("jazoest", jazoest); add("variables", variables.toString())
+            }
+
+            val req = Request.Builder().url(GRAPHQL_URL)
+                .header("User-Agent", ua).header("Content-Type", "application/x-www-form-urlencoded")
+                .header("sec-ch-ua-full-version-list", if (version == "v3") "\"Chromium\";v=\"155.0.8059.43\", \"Not(A:Brand\";v=\"24.0.0.0\"" else "\"Not:A-Brand\";v=\"8.0.0.0\", \"Chromium\";v=\"156.0.8078.47\"")
+                .header("sec-ch-ua-platform", "\"Windows\"")
+                .header("sec-ch-ua", if (version == "v3") "\"Chromium\";v=\"155\", \"Not(A:Brand\";v=\"24\"" else "\"Not:A-Brand\";v=\"8\", \"Chromium\";v=\"156\"")
+                .header("x-fb-friendly-name", "useCAARegistrationFormSubmitMutation").header("sec-ch-ua-mobile", "?0")
+                .header("sec-ch-ua-model", "\"itel S665L\"").header("x-asbd-id", "359341").header("x-fb-lsd", lsd)
+                .header("sec-ch-prefers-color-scheme", "light").header("sec-ch-ua-platform-version", "\"12.0.0\"")
+                .header("origin", "https://www.facebook.com").header("x-requested-with", "mark.via.gp")
+                .header("sec-fetch-site", "same-origin").header("sec-fetch-mode", "cors").header("sec-fetch-dest", "empty")
+                .header("referer", referer)
+                .header("accept-language", acceptLang)
+                .header("priority", "u=1, i").header("Cookie", "datr=$datr; locale=$langCode; ldu=$langCode").post(fbBuilder.build()).build()
+
+            val res = localClient.newCall(req).execute()
+            val resBody = res.body?.string() ?: ""
+            res.body?.close()
+
+            val ck = sesJar.getDict()
+            val cUser = ck["c_user"] ?: ""
+            val datrOut = ck["datr"] ?: datr
+            val checkpoint = ck["checkpoint"] ?: ""
+
+            var finalUid = cUser
+            if (finalUid.isEmpty() || finalUid == "0") {
+                Regex("\"(?:c_user|id|account_id|uid)\"\\s*:\\s*\"?(\\d{8,})\"?").find(resBody)?.let {
+                    finalUid = it.groupValues[1]
+                }
+            }
+
+            if (finalUid.isNotEmpty() && finalUid != "0") {
+                result.put("ok", true); result.put("uid", finalUid)
+                result.put("name", "$firstname $lastname"); result.put("number", cleanNum)
+                result.put("cookie", buildFbCookie(ck, datrOut, finalUid, langCode))
+            } else if (checkpoint.isNotEmpty() || resBody.lowercase().contains("checkpoint")) {
+                result.put("ok", false); result.put("reason", "CHECKPOINT")
+            } else {
+                val errorMsg = Regex("\"description\"\\s*:\\s*\"([^\"]+)\"").find(resBody)?.groupValues?.get(1)
+                    ?: "FAILED / NO c_user"
+                result.put("ok", false); result.put("reason", errorMsg)
+            }
+        } catch (e: Exception) {
+            result.put("ok", false); result.put("reason", e.localizedMessage ?: "exception")
+        }
+        return result
+    }
+
+    private fun buildFbCookie(ck: Map<String, String>, fallbackDatr: String, fallbackUid: String = "", langCode: String = "en_US"): String {
+        val order = listOf("datr", "sb", "m_pixel_ratio", "wd", "locale", "ldu", "c_user", "xs", "fr", "presence")
+        val parts = mutableListOf<String>()
+        val used = mutableSetOf<String>()
+        val map = ck.toMutableMap()
+        if (!map.containsKey("datr") && fallbackDatr.isNotEmpty()) map["datr"] = fallbackDatr
+        if ((map["c_user"].isNullOrEmpty() || map["c_user"] == "0") && fallbackUid.isNotEmpty()) map["c_user"] = fallbackUid
+        if (!map.containsKey("locale")) map["locale"] = langCode
+        if (!map.containsKey("ldu")) map["ldu"] = langCode
+
+        for (k in order) {
+            val v = map[k]
+            if (!v.isNullOrEmpty()) { parts.add("$k=$v"); used.add(k) }
+        }
+        for ((k, v) in map) {
+            if (k !in used && v.isNotEmpty()) parts.add("$k=$v")
+        }
+        return parts.joinToString("; ")
+    }
+
+    private fun startOtpWatcher(phone: String, uid: String, password: String) {
+        Thread {
+            try {
+                appendLog("[~] OTP watching +$phone")
+                val acc = synchronized(savedAccounts) { savedAccounts.find { it.number == phone } }
+                acc?.let { it.otpStatus = "Monitoring"; it.otpExpireTime = System.currentTimeMillis() + OTP_WATCH_MS; saveAccountsToPrefs() }
+                val pre = fetchOtps().mapNotNull { otpFingerprint(it, phone) }.toMutableSet()
+                val deadline = System.currentTimeMillis() + OTP_WATCH_MS
+                var found = false
+                while (System.currentTimeMillis() < deadline) {
+                    for (od in fetchOtps()) {
+                        val rawNum = (od.optString("number").ifEmpty { od.optString("phone") }).replace(Regex("\\D"), "")
+                        if (rawNum.isEmpty() || !(phone.contains(rawNum) || rawNum.contains(phone))) continue
+                        val id = otpFingerprint(od, phone)
+                        if (id != null && pre.contains(id)) continue
+                        val msg = od.optString("message").ifEmpty { od.optString("sms").ifEmpty { od.optString("code") } }
+                        val code = extractOtp(msg, od)
+                        if (code.isNotEmpty()) {
+                            appendLog("[★] OTP +$phone : $code")
+                            saveToFile("OTP|+$phone|$code|$uid|$password\n")
+                            runOnUiThread {
+                                val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                cm.setPrimaryClip(ClipData.newPlainText("OTP", code))
+                                Toast.makeText(this@MainActivity, "OTP: $code", Toast.LENGTH_SHORT).show()
+                            }
+                            acc?.let { it.otpStatus = "OTP: $code"; it.otpExpireTime = 0L; saveAccountsToPrefs() }
+                            found = true; break
+                        }
+                    }
+                    if (found) break
+                    Thread.sleep(5000)
+                }
+                if (!found) { acc?.let { it.otpStatus = "Expired"; it.otpExpireTime = 0L; saveAccountsToPrefs() } }
+            } catch (e: Exception) { appendLog("[!] OTP error: ${e.localizedMessage}") }
+        }.start()
+    }
+
+    private fun fetchLiveNumber(rid: String): JSONObject? {
+        return try {
+            val jsonBody = JSONObject().put("rid", rid)
+            val body = jsonBody.toString().toRequestBody("application/json; charset=utf-8".toMediaTypeOrNull())
+            val apiBase = decodeB64(API_BASE_B64)
+            val req = Request.Builder().url("$apiBase/getnum")
+                .addHeader(getAuthHeader(), getApiKey())
+                .addHeader("Content-Type", "application/json").post(body).build()
+            val res = buildInsecureClient(null, useProxy = false).newCall(req).execute()
+            val str = res.body?.string() ?: return null
+            val js = JSONObject(str)
+            if (js.optJSONObject("meta")?.optInt("code", 0) == 200) js.optJSONObject("data") else null
+        } catch (e: Exception) { null }
+    }
+
+    private fun checkNumberGraphql(phoneNumber: String): Pair<String, String> {
+        return try {
+            val cleanPhone = phoneNumber.replace(Regex("\\D"), "")
+            val variables = JSONObject().apply {
+                put("params", JSONObject().apply {
+                    put("cipher_text", CIPHER_TEXT); put("context", "recover")
+                    put("event_request_id", UUID.randomUUID().toString())
+                    put("friend_name", ""); put("search_query", cleanPhone)
+                    put("waterfall_id", UUID.randomUUID().toString())
+                })
+            }
+            val form = FormBody.Builder().apply {
+                add("av", "0").add("__aaid", "0").add("__user", "0").add("__a", "1").add("__req", "n")
+                add("__hs", "20760.HYP:comet_loggedout_pkg.2.1...0").add("dpr", "2").add("__ccg", "EXCELLENT")
+                add("__rev", "1052812464").add("__s", "c4enmh:xbdz2y:g1ljyy").add("__hsi", "7703807760327660954")
+                add("__dyn", "7xe5Wxa13xu1syU8EKmhe5UqwCwpUkGqErxSawvEW3qi4FoiwNws8aorx6fzoy4U6m0x8txG4o461twa10Hwt89FE4Wqbx67k4obUyEpiwznwhXwZw9m6A48a8-m3G4UOi1AwgonzoO0AE3tx62G5UswoEpxy1YwBgaoOi3a2i11grzUeUmwvC6UgzEtAx5e2GU8U-U7O2q4Uox6ewbS2e9K1qxa1Jzu5o4qu1dwkVokylK2W1RwrUO4ohz8ek9zo8U5e3C1jhU2RwhoapocobGAwGwiUpwCwJK7oC1IwGwKgV3UcGzVpU9oO2LhA6bwlV4A2K7ESm13g3yxC11x6bwZwaCfwjScBz8qwjo4G1zypUowkGG3u2OfxuXxmbUdESi3d1Ki2G")
+                add("__hsdp", "geaH1K4274MTK7AmswCUm227U70wdoj4Ag6e3Kaw-xpDo4m3mbxGb0w2wuEsq20zBgaol8V87x0GwmU6G3G2-2y7E2Twdmqb80A8510Dg5wEdRg1wU5G3rwBDUbofEkw8e0O89UeUy3qUWQ0xQ7o3_Aw55g1p98aong7SbwIwoU2sG10Kq36ezokxu13wmohwVwsQ8w4Ww4Ewro2VwbC1hwNw5-xx09G3i1Ngiwho2Vw4Zw6Iweq0gC0GUW2e582XwQG")
+                add("__hblp", "3U2pwVyE1go12k1gwRyU14o88K0g21GwWxy5oqzEuwsE4i0RpEIw2gwvo5a3upkfwgU118aE8oaFUpwyUgxi9xi4pEcEW4UeEdogG7o5C5E3Zz84q2x0GwjVoeofo99ay8eE4q2-17w_ghCway1Lxa7U4p0t8ybwBxB384Obg6248jG2OdBwYUOdyEswMxa1hz8S2W0wA0OrDwywiEaU8Gg522y13xnAzEuxi78ycyEW1lwpoK5oJosxa2-9wFCxO0XUS1-x278orgc88VovxCqmVGx64oswiA4E9VEyCawzBxx0mE3qwPwhUSm2KdwJw4ZU3nxObw820x8oxK7U611CE4K68ao5OE6B1a1zw")
+                add("__sjsp", "geaH2W5icK5i74MPBxV5DwVw85wko1zEK6EI2015i76wJgaol88w0CCwXy8")
+                add("__comet_req", "15").add("lsd", LSD).add("jazoest", JAZOEST).add("__spin_r", "1052812464")
+                add("__spin_b", "trunk").add("__spin_t", "1793682519").add("__crn", "comet.fbweb.CometCAAAccountSearchRoute")
+                .add("qpl_active_flow_ids", "516759801").add("fb_api_caller_class", "RelayModern")
+                .add("fb_api_req_friendly_name", "CAAFBAccountSearchViewQuery").add("server_timestamps", "true")
+                .add("variables", variables.toString()).add("doc_id", DOC_ID_SEARCH)
+                .add("fb_api_analytics_tags", "[\"qpl_active_flow_ids=516759801\"]")
+            }.build()
+
+            val req = Request.Builder().url(GRAPHQL_URL)
+                .header("User-Agent", SEARCH_UA).header("Content-Type", "application/x-www-form-urlencoded")
+                .header("sec-ch-ua-full-version-list", "\"Not:A-Brand\";v=\"8.0.0.0\", \"Chromium\";v=\"156.0.8078.47\"")
+                .header("sec-ch-ua-platform", "\"macOS\"")
+                .header("x-fb-navigation-chain", "CAAFBAccountSearchRoot.react,comet.caa.account_recovery.account_search,via_cold_start,1793682519168,436998,,,")
+                .header("sec-ch-ua", "\"Not:A-Brand\";v=\"8\", \"Chromium\";v=\"156\"")
+                .header("x-fb-friendly-name", "CAAFBAccountSearchViewQuery").header("sec-ch-ua-mobile", "?0")
+                .header("sec-ch-ua-model", "\"itel S665L\"").header("x-asbd-id", "359341").header("x-fb-lsd", LSD)
+                .header("sec-ch-prefers-color-scheme", "light").header("sec-ch-ua-platform-version", "\"12.0.0\"")
+                .header("origin", "https://www.facebook.com").header("x-requested-with", "mark.via.gp")
+                .header("sec-fetch-site", "same-origin").header("sec-fetch-mode", "cors").header("sec-fetch-dest", "empty")
+                .header("referer", "https://www.facebook.com/login/identify/?ci=$CIPHER_TEXT")
+                .header("accept-language", "en-US,en;q=0.9").header("priority", "u=1, i").post(form).build()
+
+            val res = buildInsecureClient(null, useProxy = false).newCall(req).execute()
+            if (res.code != 200) return Pair("error", "HTTP ${res.code}")
+            var txt = res.body?.string()?.trim() ?: return Pair("error", "empty")
+            if (txt.startsWith("for (;;);")) txt = txt.substring(9).trim()
+            else if (txt.startsWith("for(;;);")) txt = txt.substring(8).trim()
+            val firstLine = txt.split("\n").firstOrNull() ?: txt
+            val js = try { JSONObject(firstLine) } catch (e: Exception) { return Pair("error", "Parse") }
+            val search = js.optJSONObject("data")?.optJSONObject("caa_ar_fb_account_search") ?: JSONObject()
+            val accounts = search.optJSONArray("accounts") ?: JSONArray()
+            val desc = search.optJSONObject("error_content")?.optString("description", "") ?: ""
+            if (desc.lowercase().contains("no account found") && accounts.length() == 0) return Pair("free", "No account")
+            if (accounts.length() > 0) return Pair("taken", "${accounts.length()}")
+            return Pair("taken", desc.ifEmpty { "Exists" })
+        } catch (e: Exception) { Pair("error", e.localizedMessage ?: "unknown") }
+    }
+
+    private fun fetchOtps(): List<JSONObject> {
+        return try {
+            val apiBase = decodeB64(API_BASE_B64)
+            val req = Request.Builder().url("$apiBase/success-otp")
+                .addHeader(getAuthHeader(), getApiKey()).get().build()
+            val res = buildInsecureClient(null, useProxy = false).newCall(req).execute()
+            if (res.code != 200) return emptyList()
+            val txt = res.body?.string()?.trim() ?: return emptyList()
+            val list = mutableListOf<JSONObject>()
+            if (txt.startsWith("[")) {
+                val arr = JSONArray(txt)
+                for (i in 0 until arr.length()) arr.optJSONObject(i)?.let { list.add(it) }
+                return list
+            }
+            val js = JSONObject(txt)
+            when (val data = js.opt("data")) {
+                is JSONArray -> for (i in 0 until data.length()) data.optJSONObject(i)?.let { list.add(it) }
+                is JSONObject -> {
+                    val inner = data.optJSONArray("otps") ?: data.optJSONArray("hits")
+                    if (inner != null) for (i in 0 until inner.length()) inner.optJSONObject(i)?.let { list.add(it) }
+                }
+            }
+            list
+        } catch (e: Exception) { emptyList() }
+    }
+
+    private fun otpFingerprint(od: JSONObject, phone: String): String? {
+        val explicit = od.optString("otp_id","")
+        if (explicit.isNotEmpty()) return explicit
+        val msg = od.optString("message").ifEmpty { od.optString("sms").ifEmpty { od.optString("code") } }
+        val sid = od.optString("sid").ifEmpty { od.optString("service") }.ifEmpty { "Facebook" }
+        return "$phone|$sid|$msg".hashCode().toString()
+    }
+
+    private fun extractOtp(msg: String, od: JSONObject?): String {
+        if (od != null) {
+            val direct = od.optString("otp","").replace(Regex("\\D"),"")
+            if (direct.length in 4..8) return direct
+        }
+        if (msg.isEmpty()) return ""
+        Regex("(?:FB[-\\s:]?|code(?:\\s+is|\\s+est\\s+le)?[:\\s]+)(\\d{4,8})\\b", RegexOption.IGNORE_CASE).find(msg)?.let { return it.groupValues[1] }
+        Regex("\\b(\\d{3})[\\s-](\\d{3})\\b").find(msg)?.let { return it.groupValues[1] + it.groupValues[2] }
+        Regex("\\b(\\d{4,8})\\b").find(msg)?.let { return it.groupValues[1] }
+        return ""
+    }
+
+    private fun saveToFile(data: String) {
+        try { File(getExternalFilesDir(null), "Created_Accounts.txt").appendText(data) }
+        catch (e: Exception) { appendLog("[!] Save error: ${e.localizedMessage}") }
+    }
+
+    private fun loadSavedAccounts() {
+        synchronized(savedAccounts) {
+            savedAccounts.clear()
+            val jsonStr = getSharedPreferences("app_data", Context.MODE_PRIVATE).getString("saved_accounts","[]") ?: "[]"
+            try {
+                val arr = JSONArray(jsonStr)
+                for (i in 0 until arr.length()) {
+                    val obj = arr.getJSONObject(i)
+                    savedAccounts.add(SavedAccount(obj.optString("name"), obj.optString("number"), obj.optString("uid"), obj.optString("password"), obj.optString("cookie"), obj.optString("otpStatus","None"), obj.optLong("otpExpireTime",0L)))
+                }
+            } catch (e: Exception) {}
+        }
+    }
+
+    private fun saveAccountsToPrefs() {
+        synchronized(savedAccounts) {
+            val arr = JSONArray()
+            for (acc in savedAccounts) {
+                val obj = JSONObject()
+                obj.put("name",acc.name); obj.put("number",acc.number); obj.put("uid",acc.uid)
+                obj.put("password",acc.password); obj.put("cookie",acc.cookie)
+                obj.put("otpStatus",acc.otpStatus); obj.put("otpExpireTime",acc.otpExpireTime)
+                arr.put(obj)
+            }
+            getSharedPreferences("app_data", Context.MODE_PRIVATE).edit().putString("saved_accounts",arr.toString()).apply()
+        }
+    }
+
+    private fun renderMyNumbersList() {
+        val snapshot = synchronized(savedAccounts) { savedAccounts.toList() }
+        listMyNumbers.removeAllViews()
+        val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        val now = System.currentTimeMillis()
+        for (acc in snapshot) {
+            val layout = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setBackgroundColor(Color.parseColor("#1E2540")); setPadding(14,10,14,10)
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { setMargins(0,0,0,8) }
+            }
+            val row1 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+            row1.addView(TextView(this).apply { text = "+${acc.number}"; setTextColor(Color.WHITE); setTypeface(null,Typeface.BOLD); textSize = 14f }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            row1.addView(TextView(this).apply { text = acc.name; setTextColor(Color.parseColor("#8892C8")); textSize = 11f })
+            layout.addView(row1)
+            val row2 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(0,4,0,8) }
+            row2.addView(TextView(this).apply { text = "UID: ${acc.uid}"; setTextColor(Color.parseColor("#C5CAE9")); textSize = 11f }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            var displayStatus = acc.otpStatus
+            if (acc.otpExpireTime > 0) {
+                displayStatus = if (now < acc.otpExpireTime) {
+                    val rem = (acc.otpExpireTime - now) / 1000; "${rem/60}m ${rem%60}s left"
+                } else "Expired"
+            }
+            row2.addView(TextView(this).apply {
+                text = displayStatus
+                setTextColor(Color.parseColor(when {
+                    displayStatus.startsWith("OTP:") -> "#69F0AE"
+                    displayStatus == "Expired"       -> "#FF6B6B"
+                    else                             -> "#FFD166"
+                }))
+                textSize = 11f
+            })
+            layout.addView(row2)
+            val btnLayout = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 80) }
+            fun makeBtn(text: String, bg: String, fg: String, action: () -> Unit): Button {
+                return Button(this).apply {
+                    this.text = text; textSize = 10f; setPadding(0,0,0,0); setTextColor(Color.parseColor(fg))
+                    ViewCompat.setBackgroundTintList(this, ColorStateList.valueOf(Color.parseColor(bg)))
+                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply { setMargins(3,0,3,0) }
+                    setOnClickListener { action() }
+                }
+            }
+            btnLayout.addView(makeBtn("NUM",    "#2E3A5C","#7EB8FF") { cm.setPrimaryClip(ClipData.newPlainText("Number","+${acc.number}")); Toast.makeText(this,"Copied!",Toast.LENGTH_SHORT).show() })
+            btnLayout.addView(makeBtn("UID",    "#2E3A5C","#7EB8FF") { cm.setPrimaryClip(ClipData.newPlainText("UID",acc.uid)); Toast.makeText(this,"Copied!",Toast.LENGTH_SHORT).show() })
+            btnLayout.addView(makeBtn("COOKIE", "#005F6B","#FFFFFF") { cm.setPrimaryClip(ClipData.newPlainText("Cookie",acc.cookie)); Toast.makeText(this,"Copied!",Toast.LENGTH_SHORT).show() })
+            btnLayout.addView(makeBtn("LOGIN",  "#1B4332","#69F0AE") {
+                runOnUiThread {
+                    showPage("create")
+                    webViewContainer.visibility = View.VISIBLE
+                    loginToWebView(acc.cookie, acc.uid)
+                }
+            })
+            btnLayout.addView(makeBtn("DEL", "#4A0E0E","#FF6B6B") {
+                AlertDialog.Builder(this).setTitle("Delete?").setMessage("Delete +${acc.number}?")
+                    .setPositiveButton("Yes") { _,_ -> synchronized(savedAccounts) { savedAccounts.remove(acc); saveAccountsToPrefs() }; renderMyNumbersList() }
+                    .setNegativeButton("No",null).show()
+            })
+            layout.addView(btnLayout); listMyNumbers.addView(layout)
+        }
+    }
+
+    private fun confirmDeleteAll() {
+        synchronized(savedAccounts) { if (savedAccounts.isEmpty()) return }
+        AlertDialog.Builder(this).setTitle("Delete All?").setMessage("Delete all accounts?")
+            .setPositiveButton("Yes") { _,_ -> synchronized(savedAccounts) { savedAccounts.clear(); saveAccountsToPrefs() }; renderMyNumbersList() }
+            .setNegativeButton("No",null).show()
+    }
+
+    private fun showMusicDialog() {
+        val options = arrayOf("▶ Play/Pause","🎵 Song.webm","🎵 old.webm","🎵 Bangla.webm","⏹ Stop")
+        AlertDialog.Builder(this).setTitle("Music 🎶").setItems(options) { _, which ->
+            when (which) {
+                0 -> if (mediaPlayer?.isPlaying == true) mediaPlayer?.pause() else playMusic(currentSongName)
+                1 -> { currentSongName = "Song.webm"; mediaPlayer?.release(); mediaPlayer = null; playMusic(currentSongName) }
+                2 -> { currentSongName = "old.webm"; mediaPlayer?.release(); mediaPlayer = null; playMusic(currentSongName) }
+                3 -> { currentSongName = "Bangla.webm"; mediaPlayer?.release(); mediaPlayer = null; playMusic(currentSongName) }
+                4 -> { mediaPlayer?.stop(); mediaPlayer?.release(); mediaPlayer = null }
+            }
+        }.setNegativeButton("Close",null).show()
+    }
+
+    private fun playMusic(fileName: String) {
+        try {
+            if (mediaPlayer == null) {
+                mediaPlayer = MediaPlayer()
+                val afd = assets.openFd("song/$fileName")
+                mediaPlayer?.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
+                mediaPlayer?.isLooping = true; mediaPlayer?.prepare()
+            }
+            if (mediaPlayer?.isPlaying == false) { mediaPlayer?.start(); Toast.makeText(this,"Playing: $fileName",Toast.LENGTH_SHORT).show() }
+        } catch (e: Exception) { appendLog("[!] Music Error: ${e.message}") }
+    }
+
+    private fun checkForGitHubUpdate() {
+        Thread {
+            try {
+                val apiUrl = "https://api.github.com/repos/${getGithubOwner()}/${getGithubRepo()}/releases/latest"
+                val req = Request.Builder().url(apiUrl).header("Accept","application/vnd.github.v3+json").get().build()
+                val res = buildInsecureClient(null, useProxy = false).newCall(req).execute()
+                if (res.code != 200) return@Thread
+                val json = JSONObject(res.body?.string() ?: return@Thread)
+                val tagName = json.optString("tag_name","").trim()
+                val latestVersion = tagName.replace(Regex("[^0-9.]"),"")
+                val currentVersion = packageManager.getPackageInfo(packageName, 0).versionName ?: "1.0"
+                val assets = json.optJSONArray("assets") ?: return@Thread
+                var apkUrl = ""
+                for (i in 0 until assets.length()) {
+                    val name = assets.getJSONObject(i).optString("name","")
+                    if (name.endsWith(".apk",true)) { apkUrl = assets.getJSONObject(i).optString("browser_download_url",""); break }
+                }
+                if (apkUrl.isNotEmpty() && isNewerVersion(latestVersion, currentVersion)) {
+                    runOnUiThread { showForceUpdateDialog(tagName, apkUrl) }
+                }
+            } catch (e: Exception) {}
+        }.start()
+    }
+
+    private fun isNewerVersion(remote: String, local: String): Boolean {
+        val rParts = remote.replace(Regex("[^0-9.]"),"").split(".").mapNotNull { it.toIntOrNull() }
+        val lParts = local.replace(Regex("[^0-9.]"),"").split(".").mapNotNull { it.toIntOrNull() }
+        val maxLen = maxOf(rParts.size, lParts.size)
+        for (i in 0 until maxLen) {
+            val r = rParts.getOrElse(i){0}; val l = lParts.getOrElse(i){0}
+            if (r > l) return true; if (r < l) return false
+        }
+        return false
+    }
+
+    private fun showForceUpdateDialog(versionTag: String, apkUrl: String) {
+        if (isFinishing) return
+        AlertDialog.Builder(this).setTitle("UPDATE 🚀").setMessage("New version ($versionTag)!")
+            .setCancelable(false).setPositiveButton("UPDATE") { dialog,_ -> dialog.dismiss(); openApkUrl(apkUrl) }
+            .create().also { it.setCanceledOnTouchOutside(false); it.show() }
+    }
+
+    private fun openApkUrl(url: String) {
+        try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+        catch (e: Exception) { Toast.makeText(this,"Cannot open",Toast.LENGTH_LONG).show() }
+    }
+
+    private fun appendLog(msg: String) {
+        runOnUiThread { tvLogs.append("$msg\n"); scrollLogs.post { scrollLogs.fullScroll(ScrollView.FOCUS_DOWN) } }
+    }
+
+    override fun onDestroy() {
+        stopConsolePolling()
+        try { webView.destroy() } catch (e: Exception) {}
+        try { mediaPlayer?.release() } catch (e: Exception) {}
+        super.onDestroy()
+    }
+}

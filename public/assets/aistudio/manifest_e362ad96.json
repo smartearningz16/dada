@@ -1,0 +1,34 @@
+{
+  "manifest_version": 3,
+  "name": "Muse.ai Auto Login Bot",
+  "version": "1.0",
+  "description": "Automates multi-account login workflow for Muse.ai",
+  "permissions": [
+    "storage",
+    "cookies",
+    "browsingData",
+    "tabs"
+  ],
+  "host_permissions": [
+    "*://*.muse.ai/*",
+    "*://*.meta.com/*",
+    "*://*.auth.meta.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*.muse.ai/*",
+        "*://*.meta.com/*",
+        "*://*.auth.meta.com/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_end"
+    }
+  ]
+}

@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Earning Z • Admin Panel</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="brand">
+      <span style="font-size:22px;">⚡</span>
+      <div>
+        <h1>Smart Earning Z • Admin Panel</h1>
+        <div style="font-size:11px;color:var(--muted);">Direct Control • Limit, Expiry &amp; Daily Reset Manager</div>
+      </div>
+    </div>
+    <div class="quick-btns">
+      <span id="connStatus" class="badge warn">Connecting...</span>
+      <button id="btnReconnect" class="btn-sm" onclick="forceReconnectFirebase()" title="Reconnect to Firebase">🔄 Sync</button>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('controls', this)">🎛️ Controls &amp; Proxy</button>
+    <button class="tab-btn" onclick="switchTab('config', this)">⚙️ Meta Config</button>
+    <button class="tab-btn" onclick="switchTab('approvals', this)">🚀 Approvals (<span id="horizonTabCount">0</span>)</button>
+    <button class="tab-btn" onclick="switchTab('users', this)">👥 Users (<span id="userCountBadge">0</span>)</button>
+    <button class="tab-btn" onclick="switchTab('notice', this)">📢 Notice</button>
+  </div>
+
+  <!-- TAB 1: CONTROLS, PROXY & FORCE UPDATE -->
+  <div id="tab-controls" class="section active">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">🔴 Master Controls</div>
+          <div class="card-sub">এক ক্লিকে পুরো অ্যাপ বা সব কাজ ON/OFF করুন</div>
+        </div>
+        <div class="quick-btns">
+          <button class="btn-sm green" onclick="setAllSwitches(true)">✅ সব ON</button>
+          <button class="btn-sm red" onclick="setAllSwitches(false)">⛔ সব কাজ OFF</button>
+        </div>
+      </div>
+      <div class="switch-grid">
+        <div class="switch-row">
+          <div class="switch-info">
+            <span class="switch-label">Full App (পুরো অ্যাপ)</span>
+            <span class="switch-desc">OFF করলে পুরো অ্যাপ লক হয়ে যাবে</span>
+          </div>
+          <label class="toggle"><input type="checkbox" id="appEnabled" checked><span class="slider"></span></label>
+        </div>
+        <div class="switch-row">
+          <div class="switch-info">
+            <span class="switch-label">All Works Master (সব কাজ)</span>
+            <span class="switch-desc">OFF করলে সব কাজের অপশন বন্ধ থাকবে</span>
+          </div>
+          <label class="toggle"><input type="checkbox" id="allWorksEnabled" checked><span class="slider"></span></label>
+        </div>
+      </div>
+    </div>
+
+    <div class="card card-violet">
+      <div class="card-head">
+        <div>
+          <div class="card-title">🚀 3. META AI ULTRA PRO MAX &amp; 📘 Facebook / AI Chat</div>
+          <div class="card-sub">হোম স্ক্রিনের প্রধান ওয়ার্কস্পেসগুলো আলাদাভাবে ON/OFF করুন</div>
+        </div>
+      </div>
+      <div class="switch-grid">
+        <div class="switch-row" style="border-color: rgba(139,92,246,0.45);">
+          <div class="switch-info">
+            <span class="switch-label">3. META AI ULTRA PRO MAX</span>
+            <span class="switch-desc">workHorizonMeta10Enabled • Limit, Expiry &amp; Daily Approval</span>
+          </div>
+          <label class="toggle"><input type="checkbox" id="workHorizonMeta10Enabled" checked><span class="slider"></span></label>
+        </div>
+        <div class="switch-row">
+          <div class="switch-info">
+            <span class="switch-label">1. Work Facebook Master</span>
+            <span class="switch-desc">Facebook সেকশন ON/OFF</span>
+          </div>
+          <label class="toggle"><input type="checkbox" id="workFacebookEnabled" checked><span class="slider"></span></label>
+        </div>
+        <div class="switch-row">
+          <div class="switch-info">
+            <span class="switch-label">Old Facebook</span>
+            <span class="switch-desc">Facebook Old অপশন</span>
+          </div>
+          <label class="toggle"><input type="checkbox" id="workFbOldEnabled" checked><span class="slider"></span></label>
+        </div>
+        <div class="switch-row">
+          <div class="switch-info">
+            <span class="switch-label">New Facebook</span>
+            <span class="switch-desc">Facebook New অপশন</span>
+          </div>
+          <label class="toggle"><input type="checkbox" id="workFbNewEnabled" checked><span class="slider"></span></label>
+        </div>
+        <div class="switch-row">
+          <div class="switch-info">
+            <span class="switch-label">AI Chat</span>
+            <span class="switch-desc">হেডারের AI Chat বাটন ও স্ক্রিন</span>
+          </div>
+          <label class="toggle"><input type="checkbox" id="workAiChatEnabled" checked><span class="slider"></span></label>
+        </div>
+      </div>
+    </div>
+
+    <div class="card card-violet">
+      <div class="card-head">
+        <div>
+          <div class="card-title">🌐 3. META AI ULTRA PRO MAX • Server Proxy</div>
+          <div class="card-sub">শুধুমাত্র অ্যাডমিন এখান থেকে Proxy সেট করবেন — Create-এর সময় অটো কানেক্ট হয়ে Account Create হলে Proxy OFF হয়ে যাবে। Proxy না থাকলে ইউজারদের কাছে "Server Down 😭" দেখাবে।</div>
+        </div>
+        <span id="horizonProxyBadge" class="badge err">🔴 Server Down (No Proxy)</span>
+      </div>
+      <div class="switch-grid" style="margin-bottom:12px;">
+        <div class="switch-row" style="border-color: rgba(139,92,246,0.45);">
+          <div class="switch-info">
+            <span class="switch-label">Server Proxy ON / OFF</span>
+            <span class="switch-desc">OFF রাখলে বা Host/Port না দিলে Server Down 😭 দেখাবে</span>
+          </div>
+          <label class="toggle"><input type="checkbox" id="horizonProxyEnabled" onchange="updateHorizonProxyBadge()"><span class="slider"></span></label>
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="field">
+          <label>Proxy Host / IP (অথবা user:pass@host:port)</label>
+          <input type="text" id="horizonProxyHost" placeholder="যেমন: 198.51.100.10 বা socks5://host" maxlength="255" oninput="onHorizonProxyFieldInput()" />
+        </div>
+        <div class="field">
+          <label>Proxy Port (1 - 65535)</label>
+          <input type="number" id="horizonProxyPort" placeholder="যেমন: 8080" min="0" max="65535" oninput="onHorizonProxyFieldInput()" />
+        </div>
+        <div class="field">
+          <label>Proxy Username (ঐচ্ছিক)</label>
+          <input type="text" id="horizonProxyUser" placeholder="Username (যদি লাগে)" maxlength="128" />
+        </div>
+        <div class="field">
+          <label>Proxy Password (ঐচ্ছিক)</label>
+          <input type="text" id="horizonProxyPass" placeholder="Password (যদি লাগে)" maxlength="128" />
+        </div>
+      </div>
+      <div class="quick-btns" style="margin-top:4px;">
+        <button id="btnSaveProxyOnly" class="btn-sm violet" onclick="saveControlSettings()">💾 Save Proxy Settings</button>
+        <button class="btn-sm red" onclick="clearHorizonProxy()">🧹 Clear Proxy (Server Down)</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">⚡ 2. META &amp; IG (১ থেকে ৯ সব অপশন)</div>
+          <div class="card-sub">প্রতিটি অপশন আলাদাভাবে ON/OFF করুন</div>
+        </div>
+      </div>
+      <div class="switch-grid">
+        <div class="switch-row">
+          <div class="switch-info"><span class="switch-label">1. Meta Work</span><span class="switch-desc">workMetaEnabled</span></div>
+          <label class="toggle"><input type="checkbox" id="workMetaEnabled" checked><span class="slider"></span></label>
+        </div>
+        <div class="switch-row">
+          <div class="switch-info"><span class="switch-label">2. Meta to IG</span><span class="switch-desc">workInstagramEnabled</span></div>
+          <label class="toggle"><input type="checkbox" id="workInstagramEnabled" checked><span class="slider"></span></label>
+        </div>
+        <div class="switch-row">
+          <div class="switch-info"><span class="switch-label">3. Meta AI</span><span class="switch-desc">workMetaAiEnabled</span></div>
+          <label class="toggle"><input type="checkbox" id="workMetaAiEnabled" checked><span class="slider"></span></label>
+        </div>
+        <div class="switch-row">
+          <div class="switch-info"><span class="switch-label">4. Meta Creator</span><span class="switch-desc">workMetaCreatorEnabled</span></div>
+          <label class="toggle"><input type="checkbox" id="workMetaCreatorEnabled" checked><span class="slider"></span></label>
+        </div>
+        <div class="switch-row">
+          <div class="switch-info"><span class="switch-label">5. Meta Ai Paid</span><span class="switch-desc">workMetaAiPaidEnabled</span></div>
+          <label class="toggle"><input type="checkbox" id="workMetaAiPaidEnabled" checked><span class="slider"></span></label>
+        </div>
+        <div class="switch-row">
+          <div class="switch-info"><span class="switch-label">6. Number Meta V165</span><span class="switch-desc">workNumberMetaV165Enabled</span></div>
+          <label class="toggle"><input type="checkbox" id="workNumberMetaV165Enabled" checked><span class="slider"></span></label>
+        </div>
+        <div class="switch-row">
+          <div class="switch-info"><span class="switch-label">7. META CREATE</span><span class="switch-desc">workMetaCreate7Enabled</span></div>
+          <label class="toggle"><input type="checkbox" id="workMetaCreate7Enabled" checked><span class="slider"></span></label>
+        </div>
+        <div class="switch-row">
+          <div class="switch-info"><span class="switch-label">8. IG CREATE</span><span class="switch-desc">workIgCreate8Enabled</span></div>
+          <label class="toggle"><input type="checkbox" id="workIgCreate8Enabled" checked><span class="slider"></span></label>
+        </div>
+        <div class="switch-row">
+          <div class="switch-info"><span class="switch-label">9. META CREATE X68</span><span class="switch-desc">workMetaCreateX68Enabled</span></div>
+          <label class="toggle"><input type="checkbox" id="workMetaCreateX68Enabled" checked><span class="slider"></span></label>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">💬 OFF Messages &amp; Force Update</div>
+      </div>
+      <div class="form-grid">
+        <div class="field">
+          <label>App OFF Title</label>
+          <input type="text" id="appOffTitle" value="APP TEMPORARILY OFF" maxlength="120" />
+        </div>
+        <div class="field">
+          <label>Min App Version (Force Update)</label>
+          <input type="text" id="minAppVersion" value="1.0" placeholder="যেমন: 1.0 বা 2.0" maxlength="32" />
+        </div>
+      </div>
+      <div class="field">
+        <label>App OFF Message</label>
+        <textarea id="appOffMessage" maxlength="500">অ্যাডমিন সাময়িকভাবে অ্যাপটি বন্ধ রেখেছেন। চালু হলে অটোমেটিক খুলে যাবে।</textarea>
+      </div>
+      <div class="field">
+        <label>Work OFF Message</label>
+        <textarea id="workOffMessage" maxlength="500">এই কাজটি বর্তমানে অ্যাডমিন বন্ধ রেখেছেন।</textarea>
+      </div>
+      <div class="field">
+        <label>Update Message</label>
+        <textarea id="updateMessage" maxlength="500">অ্যাপের নতুন ভার্সন এসেছে! কাজ চালিয়ে যেতে অনুগ্রহ করে নতুন APK ডাউনলোড করে ইনস্টল করুন।</textarea>
+      </div>
+      <div class="field">
+        <label>Update APK Download URL (ঐচ্ছিক, https:// দিয়ে শুরু হতে হবে)</label>
+        <input type="url" id="updateUrl" placeholder="https://t.me/..." maxlength="500" />
+      </div>
+      <button id="btnSaveControl" class="btn-primary" onclick="saveControlSettings()">💾 Save All Controls &amp; Update</button>
+    </div>
+  </div>
+
+  <!-- TAB 2: ZERO-SCROLL APPROVAL MANAGER -->
+  <div id="tab-approvals" class="section">
+    <div class="sub-pills">
+      <button id="pillHorizon" class="sub-pill active-violet" onclick="switchApprovalPane('horizon')">🚀 3. META AI ULTRA PRO MAX (<span id="horizonPillCount">0</span>)</button>
+      <button id="pillMeta" class="sub-pill" onclick="switchApprovalPane('meta')">🟢 2. META &amp; IG (<span id="metaPillCount">0</span>)</button>
+    </div>
+
+    <!-- PANE A: 3. META AI ULTRA PRO MAX (Limit, Expiry & Daily Reset) -->
+    <div id="pane-horizon" class="sub-pane active">
+      <div class="card card-violet">
+        <div class="card-head">
+          <div>
+            <div class="card-title">🚀 3. META AI ULTRA PRO MAX • Limit, Expiry &amp; Daily Approval</div>
+            <div class="card-sub">টোটাল লিমিট (যেমন ৫০), ডেইলি লিমিট (যেমন ১০/দিন — রাত ১২টায় আনলক) এবং মেয়াদ (Min/Hour/Day/Lifetime) সেট করুন।</div>
+          </div>
+          <div class="quick-btns">
+            <span id="horizonApprovalBadge" class="badge violet">0 Active</span>
+            <button class="btn-sm violet" onclick="openHorizonModal()">➕ New Approve / Custom</button>
+            <button id="btnDeleteExpiredHorizon" class="btn-sm red" onclick="deleteAllExpiredApprovals('horizon')">🗑️ Delete All Expired (<span id="horizonExpiredCount">0</span>)</button>
+            <button id="btnPauseAllHorizon" class="btn-sm amber" onclick="setAllApprovalsActive('horizon', false)">⏸️ Pause All</button>
+            <button id="btnActivateAllHorizon" class="btn-sm green" onclick="setAllApprovalsActive('horizon', true)">▶️ Activate All</button>
+          </div>
+        </div>
+        <div class="field" style="margin-bottom:10px;">
+          <input type="text" id="horizonApprovalSearch" placeholder="🔍 Gmail বা নাম দিয়ে খুঁজুন..." oninput="renderApprovals('horizon')" />
+        </div>
+        <div id="horizonApprovalsList">Loading...</div>
+      </div>
+    </div>
+
+    <!-- PANE B: 2. META & IG (Lifetime) -->
+    <div id="pane-meta" class="sub-pane">
+      <div class="card card-emerald">
+        <div class="card-head">
+          <div>
+            <div class="card-title">🟢 2. META &amp; IG Email Approval</div>
+            <div class="card-sub">শুধুমাত্র ১–৯ টুলসের Lifetime অ্যাক্সেস</div>
+          </div>
+          <div class="quick-btns">
+            <span id="metaApprovalBadge" class="badge">0 Active</span>
+            <button id="btnPauseAllMeta" class="btn-sm amber" onclick="setAllApprovalsActive('meta', false)">⏸️ Pause All</button>
+            <button id="btnActivateAllMeta" class="btn-sm green" onclick="setAllApprovalsActive('meta', true)">▶️ Activate All</button>
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label>User Name</label>
+            <input type="text" id="metaApproveName" placeholder="ইউজারের নাম" maxlength="80" />
+          </div>
+          <div class="field">
+            <label>User Gmail</label>
+            <input type="email" id="metaApproveEmail" placeholder="user@gmail.com" maxlength="254" />
+          </div>
+        </div>
+        <button id="btnApproveMeta" class="btn-emerald" onclick="approveMetaEmail()">✅ Approve for META &amp; IG (Lifetime)</button>
+        <div class="field" style="margin-top:12px;">
+          <input type="text" id="metaApprovalSearch" placeholder="🔍 Email বা নাম দিয়ে খুঁজুন..." oninput="renderApprovals('meta')" />
+        </div>
+        <div id="metaApprovalsList">Loading...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3: USERS, DEVICE LOCK, INSTANT ONE-CLICK APPROVE & BANS -->
+  <div id="tab-users" class="section">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">👥 Registered Users • Instant Approve &amp; 1-Device Lock</div>
+          <div class="card-sub">যেকোনো ইউজার কার্ড থেকেই সরাসরি 🚀 Approve ULTRA চাপুন — কোনো উপরে-নিচে স্ক্রল ছাড়াই!</div>
+        </div>
+        <div class="quick-btns">
+          <span id="bannedCountBadge" class="badge err">0 Banned</span>
+          <button class="btn-sm" onclick="loadUsers()">🔄 Refresh</button>
+        </div>
+      </div>
+      <div class="field">
+        <input type="text" id="userSearch" placeholder="🔍 নাম, Email বা Device ID দিয়ে খুঁজুন..." oninput="renderUsers()" />
+      </div>
+      <div id="usersList">Loading users...</div>
+    </div>
+  </div>
+
+  <!-- TAB 4: BROADCAST NOTICE -->
+  <div id="tab-notice" class="section">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">📢 Broadcast Notice</div>
+          <div class="card-sub">সব ইউজারের অ্যাপে ইনস্ট্যান্ট নোটিশ পাঠান</div>
+        </div>
+      </div>
+      <div id="activeNoticePreview" class="notice-box" style="display:none;"></div>
+      <div class="field">
+        <label>Notice Title</label>
+        <input type="text" id="noticeTitle" placeholder="যেমন: নতুন আপডেট!" maxlength="150" />
+      </div>
+      <div class="field">
+        <label>Notice Body</label>
+        <textarea id="noticeBody" placeholder="নোটিশের বিস্তারিত লিখুন..." maxlength="1000"></textarea>
+      </div>
+      <div class="field">
+        <label>Optional Link (https://...)</label>
+        <input type="url" id="noticeLink" placeholder="https://t.me/..." maxlength="500" />
+      </div>
+      <button id="btnSendNotice" class="btn-primary" onclick="sendNotice()">🚀 Send Broadcast Notice</button>
+      <button class="btn-danger" onclick="clearNotice()">🗑️ Stop / Hide Active Notice</button>
+    </div>
+  </div>
+
+  <!-- TAB 5: FIREBASE REMOTE CONFIG MANAGER (REPLACES PASTEBIN) -->
+  <div id="tab-config" class="section">
+    <div class="card card-violet">
+      <div class="card-head">
+        <div>
+          <div class="card-title">⚙️ 3. META AI ULTRA PRO MAX • Firebase Remote Config</div>
+          <div class="card-sub">Pastebin-এর বদলে সরাসরি Firebase Firestore (<code>app_config/horizon_config</code>)-এ JSON Config আপলোড ও এডিট করুন। Meta APK প্রতিবার রান করার আগে এখান থেকে লাইভ Config লোড করবে।</div>
+        </div>
+        <div class="quick-btns">
+          <span id="horizonConfigBadge" class="badge warn">⏳ Checking...</span>
+          <span id="horizonConfigUpdated" class="badge blue" style="display:none;"></span>
+        </div>
+      </div>
+
+      <input type="file" id="horizonConfigFileInput" accept=".json,application/json,.txt" style="display:none;" onchange="handleHorizonConfigFileUpload(event)" />
+
+      <div class="quick-btns" style="margin-bottom:12px;">
+        <button type="button" class="btn-sm violet" onclick="document.getElementById('horizonConfigFileInput').click()">📂 Upload .json File</button>
+        <button type="button" class="btn-sm blue" onclick="pasteHorizonConfigClipboard()">📋 Paste JSON</button>
+        <button type="button" class="btn-sm green" onclick="formatAndValidateHorizonConfig()">✨ Format &amp; Validate</button>
+        <button type="button" class="btn-sm amber" onclick="loadDefaultHorizonConfigTemplate()">🧩 Load Default Template</button>
+        <button type="button" class="btn-sm" onclick="downloadHorizonConfigJson()">⬇️ Download .json</button>
+        <button type="button" class="btn-sm" onclick="reloadHorizonConfigFromServer()">🔄 Reload Live</button>
+      </div>
+
+      <div id="horizonConfigPreviewBox" class="preview-box warn">
+        Firebase থেকে Config লোড হচ্ছে... অথবা নিচে আপনার JSON Config পেস্ট করে Upload করুন।
+      </div>
+
+      <div class="field" style="margin-bottom:8px;">
+        <label>Meta Remote Config JSON (muse, meta, mail, workers, names)</label>
+        <textarea id="horizonConfigJsonEditor" class="json-editor" spellcheck="false" placeholder='{"muse": {...}, "meta": {...}, "mail": {...}, "workers": {...}, "names": {...}}' oninput="onHorizonConfigEditorInput()"></textarea>
+      </div>
+
+      <button id="btnSaveHorizonConfig" class="btn-violet" onclick="saveHorizonRemoteConfig()">🚀 Upload &amp; Save Config to Firebase</button>
+      <button id="btnDeleteHorizonConfig" class="btn-danger" onclick="deleteHorizonRemoteConfig()">🗑️ Delete Config from Firebase</button>
+
+      <div class="notice-box" style="margin-top:14px;margin-bottom:0;font-size:12px;line-height:1.5;">
+        <strong>📌 Firebase Rules নোট:</strong> যদি Upload বা APK লোড করার সময় <code>Permission Denied</code> দেখায়, তাহলে Firebase Console → Firestore → Rules-এ আপডেটেড <code>firestore.rules</code> Publish করুন।
+        <div style="margin-top:8px;">
+          <button type="button" class="btn-sm blue" onclick="copyHorizonRulesHelper()">📋 Copy app_config Rule Snippet</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- QUICK APPROVE / EDIT MODAL FOR 3. META AI ULTRA PRO MAX -->
+<div id="horizonModal" class="modal-backdrop" aria-hidden="true">
+  <div class="modal-box wide">
+    <div class="modal-title">
+      <span id="hzModalHeading">🚀 Approve META AI ULTRA PRO MAX</span>
+      <button class="btn-sm" onclick="closeHorizonModal()">✕</button>
+    </div>
+    <div style="font-size:11.5px;color:var(--muted);margin-bottom:10px;">
+      ১-ট্যাপ Preset বেছে নিন অথবা নিচে Custom মেয়াদ, মোট লিমিট ও ডেইলি লিমিট দিন:
+    </div>
+
+    <div class="preset-grid">
+      <button type="button" class="preset-chip" onclick="applyHorizonPreset(0, 'LIFETIME', 0, 0)">♾️ Lifetime • Unlimited</button>
+      <button type="button" class="preset-chip" onclick="applyHorizonPreset(0, 'LIFETIME', 50, 0)">🔢 50 Limit • Lifetime</button>
+      <button type="button" class="preset-chip" onclick="applyHorizonPreset(2, 'DAY', 0, 10)">📅 10/Day • 2 Days</button>
+      <button type="button" class="preset-chip" onclick="applyHorizonPreset(7, 'DAY', 0, 10)">📅 10/Day • 7 Days</button>
+      <button type="button" class="preset-chip" onclick="applyHorizonPreset(1, 'HOUR', 20, 0)">⏱️ 1 Hour • 20 Limit</button>
+      <button type="button" class="preset-chip" onclick="applyHorizonPreset(30, 'MIN', 10, 0)">⏱️ 30 Min • 10 Limit</button>
+    </div>
+
+    <div class="form-grid">
+      <div class="field">
+        <label>User Gmail *</label>
+        <input type="email" id="hzEmail" placeholder="user@gmail.com" maxlength="254" oninput="updateHorizonModalPreview()" />
+      </div>
+      <div class="field">
+        <label>User Name</label>
+        <input type="text" id="hzName" placeholder="ইউজারের নাম" maxlength="80" />
+      </div>
+    </div>
+
+    <div class="form-grid">
+      <div class="field">
+        <label>মেয়াদ (Duration Value)</label>
+        <input type="number" id="hzDurationVal" min="0" max="9999" value="2" oninput="updateHorizonModalPreview()" />
+      </div>
+      <div class="field">
+        <label>সময় একক (Unit)</label>
+        <select id="hzDurationUnit" onchange="onHorizonUnitChange()">
+          <option value="MIN">Minutes (মিনিট)</option>
+          <option value="HOUR">Hours (ঘণ্টা)</option>
+          <option value="DAY" selected>Days (দিন)</option>
+          <option value="LIFETIME">♾️ Lifetime</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-grid">
+      <div class="field">
+        <label>মোট একাউন্ট লিমিট (0 = Unlimited)</label>
+        <input type="number" id="hzAccountLimit" min="0" max="100000" value="0" oninput="updateHorizonModalPreview()" />
+      </div>
+      <div class="field">
+        <label>ডেইলি লিমিট / দিন (0 = No Daily Cap)</label>
+        <input type="number" id="hzDailyLimit" min="0" max="10000" value="10" oninput="updateHorizonModalPreview()" />
+      </div>
+    </div>
+
+    <label id="hzResetCountersWrap" class="check-inline">
+      <input type="checkbox" id="hzResetCounters" checked />
+      <span>Used কাউন্টার রিসেট (০) করুন এবং এখন থেকে নতুন মেয়াদ শুরু করুন</span>
+    </label>
+
+    <div id="hzPreviewBox" class="preview-box">
+      প্রিভিউ লোড হচ্ছে...
+    </div>
+
+    <button id="btnSaveHorizonModal" class="btn-violet" onclick="saveHorizonModalApproval()">🚀 Save &amp; Approve Now</button>
+  </div>
+</div>
+
+<div id="confirmModal" class="modal-backdrop" aria-hidden="true">
+  <div class="modal-box">
+    <div id="confirmModalTitle" class="modal-title">নিশ্চিত করুন</div>
+    <div id="confirmModalBody" class="modal-body"></div>
+    <div class="modal-actions">
+      <button id="confirmModalCancel" class="btn-sm">বাতিল</button>
+      <button id="confirmModalOk" class="btn-sm red">হ্যাঁ, করুন</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>

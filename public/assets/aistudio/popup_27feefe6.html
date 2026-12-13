@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <style>
+    body { width: 320px; padding: 15px; font-family: Arial, sans-serif; text-align: center; background: #f4f6f8; }
+    h3 { margin-top: 0; color: #1877F2; }
+    .form-group { text-align: left; margin-bottom: 10px; }
+    label { font-size: 12px; font-weight: bold; color: #333; display: block; margin-bottom: 4px; }
+    input[type="number"], input[type="text"] { width: 93%; padding: 8px; font-size: 13px; border: 1px solid #ccc; border-radius: 5px; }
+    button { width: 100%; padding: 10px; margin: 8px 0; cursor: pointer; background: #1877F2; color: white; border: none; border-radius: 6px; font-weight: bold; font-size: 14px; }
+    button:hover { background: #166fe5; }
+    button.copy-btn { background: #42b72a; }
+    button.copy-btn:hover { background: #36a422; }
+    .status { font-size: 13px; color: #1b74e4; margin: 8px 0; font-weight: bold; }
+    textarea { width: 93%; height: 100px; font-size: 12px; padding: 6px; border: 1px solid #ccc; border-radius: 5px; resize: none; }
+  </style>
+</head>
+<body>
+  <h3>🚀 Meta Batch Creator</h3>
+
+  <div class="form-group">
+    <label for="targetCount">কয়টি অ্যাকাউন্ট তৈরি করবেন?</label>
+    <input type="number" id="targetCount" value="5" min="1">
+  </div>
+
+  <div class="form-group">
+    <label for="accountPass">পাসওয়ার্ড সেট করুন:</label>
+    <input type="text" id="accountPass" value="MyStrongPass@2024">
+  </div>
+
+  <button id="startProcess">▶️ Start Auto Process</button>
+  <div id="status" class="status">Created: 0 / 0</div>
+
+  <div class="form-group">
+    <label for="emailList">তৈরি হওয়া ইমেইল সমূহ:</label>
+    <textarea id="emailList" readonly placeholder="ইমেইলগুলো এখানে পর পর শো করবে..."></textarea>
+  </div>
+
+  <button id="copyEmailsBtn" class="copy-btn">📋 Copy Emails (Line by Line)</button>
+
+  <script src="popup.js"></script>
+</body>
+</html>

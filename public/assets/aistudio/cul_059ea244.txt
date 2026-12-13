@@ -1,0 +1,201 @@
+curl 1
+curl --http2 -L -X POST 'https://auth.meta.com/api/verify-first/send-code/' \
+-H 'User-Agent: Mozilla/5.0 (Linux; Android 12; itel S665L Build/SP1A.210812.016) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.8103.50 Mobile Safari/537.36' \
+-H 'Accept-Encoding: gzip, deflate, br, zstd' \
+-H 'Content-Type: application/x-www-form-urlencoded' \
+-H 'sec-ch-ua-full-version-list: ' \
+-H 'sec-ch-ua-platform: "Android"' \
+-H 'sec-ch-ua: "Not-A.Brand";v="99", "Android WebView";v="157", "Chromium";v="157"' \
+-H 'sec-ch-ua-model: ""' \
+-H 'sec-ch-ua-mobile: ?1' \
+-H 'x-asbd-id: 359341' \
+-H 'x-fb-entry-nonce: FpPBvpoG' \
+-H 'x-fb-lsd: AdT6mCaqrSnN2ceGaOKiMV3bzDc' \
+-H 'sec-ch-prefers-color-scheme: light' \
+-H 'sec-ch-ua-platform-version: ""' \
+-H 'origin: https://auth.meta.com' \
+-H 'x-requested-with: mark.via.gp' \
+-H 'sec-fetch-site: same-origin' \
+-H 'sec-fetch-mode: cors' \
+-H 'sec-fetch-dest: empty' \
+-H 'referer: https://auth.meta.com/?waterfall_id=2d885f01-91da-4866-9b11-6163fe8d4b0b&redirect_uri=https%3A%2F%2Fauth.meta.com%2Foidc%2F%3Fapp_id%3D1302642031697155%26redirect_uri%3Dhttps%253A%252F%252Fauth.muse.ai%252Foidc%252Fmuse%252F%26response_type%3Dcode%26scope%3Dopenid%252Blinking%26state%3DeyJjc3JmX3Rva2VuIjoiUHQwa2h0a0VFQzJMT1pVTjdDWFFFZWMzS29QVTR6alBMdzFyZnZya0NibyIsInJlZGlyZWN0X3RvIjoiaHR0cHM6Ly9tdXNlLmFpL29pZGMvY2FsbGJhY2sifQ%253D%253D%26waterfall_id%3D2d885f01-91da-4866-9b11-6163fe8d4b0b%26code_challenge%3DJQW3MFOH_vbQca-muOk-szs4eJ6CPe_R1LV6l-msFsI%26code_challenge_method%3DS256&source_app_id=1302642031697155&force_reauth=0&rcs=ATqna5cr9viIUtEpVcH5ubGRqQwaHnO-SX5BdO73pSO0i9vIlIcqcx7io_6ZeSatzcKLQc-eJWtPaFAyhK-S4UJBRWvR873Wg9GbmUmpTzlNS1shcB0u1aXtoTVULF5wJ3-IPrj4oJsAVC0rLVIF7TscQew2JrEZ6vZUbccYtZgOeLH6i9Lypb2lb35PbCj3s4m_REQhG0wi5OSocUxfl_6XgUYveuUGFbkU8Iwl7-1AWpkFoNKrTnukvoprR3N7B4IoqGhyBg0MvzmhK2LXAkr3kBQNqQ' \
+-H 'accept-language: en-US,en;q=0.9' \
+-H 'priority: u=1, i' \
+-H 'Cookie: datr=SmIMawvvNF3zbAE5vqDBSUUF; meta_csrf=pTF7zpHSt1uZxVfYSfq5PA' \
+--data-urlencode 'caa_event_flow' \
+--data-urlencode 'csi=XM-M-zlcHAsgtt2ABh7qIUID' \
+--data-urlencode 'event_client_time=1795973716.12' \
+--data-urlencode 'waterfall_id=2d885f01-91da-4866-9b11-6163fe8d4b0b' \
+--data-urlencode 'contact_point=dadibuvu@priyomail.us' \
+--data-urlencode 'contact_point_type=EMAIL_ADDRESS' \
+--data-urlencode 'reg_integrity=Q8W2BUYgG-9Uq879MqwOhuplPV49uA_r6AGY_k_fGbpTBJq5uARyDL4oM9AQjhI67ffrzrbjo_JNc-y0ALvYGq8ECEo28ZssdLgD87lJXv5EKpUdByWqR4CMP_AhCGjBoLc_xyOIi-8tJbvmQID8B2dIBZphA_v4sOpdZkwGDa3z72jrT3mEujFVaxAz-LcGG_GOcxSw6cI7QSPusPciZDvXaYQh4S3G8ixymHyfZgHT4cc33PTPg_C-N2InuuQ0KgILulwiOSBxpbmXSgPpI1f-MDXLkI2X1mbNQY5j00Ui9W6xFG34zHvGmkae_mRG1HLjmzcd2LHok_aHd7Zg3Ptyo71SMc5AX3MLxy6grjDivg|kregenc' \
+--data-urlencode 'source_app_id=1302642031697155' \
+--data-urlencode '__user=0' \
+--data-urlencode '__a=1' \
+--data-urlencode '__req=g' \
+--data-urlencode '__hs=20786.HYP:frl_comet_auth_pkg.2.1...0' \
+--data-urlencode 'dpr=2' \
+--data-urlencode '__ccg=EXCELLENT' \
+--data-urlencode '__rev=1056518243' \
+--data-urlencode '__s=c6zhh9:arvbbg:n92vcz' \
+--data-urlencode '__hsi=7713648333655465870' \
+--data-urlencode '__dyn=7xe6E5q5U5ObwKBAg5S1Dxu13w8CewSwMwNw9G2S0lW4o0B-q1ew2io2awpUO0n24o5-0Bo7O2l0Fwqo31w9O0H8-U2zxe2GewbS361qw8Xwn82Lw6OyES1Tw8W0Lo6-1FwCwe-1Iw4swUw8S1Tw4-w3C8doW0DE' \
+--data-urlencode '__csr=q1EWQVklpGAWlbGRmAxbjS-OT9OOKGbnH9DyuWHUjKaBgLAG49Qemm_zV80p3wbm584mpw0YqDzqzreA48SmAu1ha0xp8sxrwoE5t4zogo01CyU0eVagoyEKkw0mrw1jq08iw16O0ewCxsw1NQ1Pw57hUB2VQ1vw8O3qE2Zxh1u9G' \
+--data-urlencode '__hsdp=83xOsA2G5m1hg560Q2059w2MA0H835yE7500qZ80sRw' \
+--data-urlencode '__hblp=0a-3m1qyUG3C1GwpUrw4iAxu0aVy8f87279o5q1byE7a6808TE0h6w1HK06-o2Qw1E20tCcw2aomxq0re07JEeU1eU13E' \
+--data-urlencode '__sjsp=83xOsAmw90' \
+--data-urlencode '__comet_req=33' \
+--data-urlencode 'lsd=AdT6mCaqrSnN2ceGaOKiMV3bzDc' \
+--data-urlencode 'jazoest=22352' \
+--data-urlencode '__spin_r=1056518243' \
+--data-urlencode '__spin_b=trunk' \
+--data-urlencode '__spin_t=1795973706' \
+--data-urlencode '__jssesw=1'
+
+response 
+for (;;);{"__ar":1,"rid":"AIzFpX_TWytLyYCwE6D6TE4","payload":{"success":true},"lid":"7713651552976652409"}
+
+ curl 2
+ curl --http2 -L -X POST 'https://auth.meta.com/api/verify-first/confirm-code/' \
+-H 'User-Agent: Mozilla/5.0 (Linux; Android 12; itel S665L Build/SP1A.210812.016) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.8103.50 Mobile Safari/537.36' \
+-H 'Accept-Encoding: gzip, deflate, br, zstd' \
+-H 'Content-Type: application/x-www-form-urlencoded' \
+-H 'sec-ch-ua-full-version-list: ' \
+-H 'sec-ch-ua-platform: "Android"' \
+-H 'sec-ch-ua: "Not-A.Brand";v="99", "Android WebView";v="157", "Chromium";v="157"' \
+-H 'sec-ch-ua-model: ""' \
+-H 'sec-ch-ua-mobile: ?1' \
+-H 'x-asbd-id: 359341' \
+-H 'x-fb-entry-nonce: FpPBvpoG' \
+-H 'x-fb-lsd: AdT6mCaqrSnN2ceGaOKiMV3bzDc' \
+-H 'sec-ch-prefers-color-scheme: light' \
+-H 'sec-ch-ua-platform-version: ""' \
+-H 'origin: https://auth.meta.com' \
+-H 'x-requested-with: mark.via.gp' \
+-H 'sec-fetch-site: same-origin' \
+-H 'sec-fetch-mode: cors' \
+-H 'sec-fetch-dest: empty' \
+-H 'referer: https://auth.meta.com/?waterfall_id=2d885f01-91da-4866-9b11-6163fe8d4b0b&redirect_uri=https%3A%2F%2Fauth.meta.com%2Foidc%2F%3Fapp_id%3D1302642031697155%26redirect_uri%3Dhttps%253A%252F%252Fauth.muse.ai%252Foidc%252Fmuse%252F%26response_type%3Dcode%26scope%3Dopenid%252Blinking%26state%3DeyJjc3JmX3Rva2VuIjoiUHQwa2h0a0VFQzJMT1pVTjdDWFFFZWMzS29QVTR6alBMdzFyZnZya0NibyIsInJlZGlyZWN0X3RvIjoiaHR0cHM6Ly9tdXNlLmFpL29pZGMvY2FsbGJhY2sifQ%253D%253D%26waterfall_id%3D2d885f01-91da-4866-9b11-6163fe8d4b0b%26code_challenge%3DJQW3MFOH_vbQca-muOk-szs4eJ6CPe_R1LV6l-msFsI%26code_challenge_method%3DS256&source_app_id=1302642031697155&force_reauth=0&rcs=ATqna5cr9viIUtEpVcH5ubGRqQwaHnO-SX5BdO73pSO0i9vIlIcqcx7io_6ZeSatzcKLQc-eJWtPaFAyhK-S4UJBRWvR873Wg9GbmUmpTzlNS1shcB0u1aXtoTVULF5wJ3-IPrj4oJsAVC0rLVIF7TscQew2JrEZ6vZUbccYtZgOeLH6i9Lypb2lb35PbCj3s4m_REQhG0wi5OSocUxfl_6XgUYveuUGFbkU8Iwl7-1AWpkFoNKrTnukvoprR3N7B4IoqGhyBg0MvzmhK2LXAkr3kBQNqQ' \
+-H 'accept-language: en-US,en;q=0.9' \
+-H 'priority: u=1, i' \
+-H 'Cookie: datr=SmIMawvvNF3zbAE5vqDBSUUF; meta_csrf=pTF7zpHSt1uZxVfYSfq5PA' \
+--data-urlencode 'caa_event_flow=ntm' \
+--data-urlencode 'entry_point=login_home' \
+--data-urlencode 'event_client_time=1795973740.582' \
+--data-urlencode 'is_kadabra_zero=false' \
+--data-urlencode 'reg_navigation_flow_name=new_to_family_c50_r1' \
+--data-urlencode 'regulation_jurisdiction=["BD"]' \
+--data-urlencode 'confirmation_code=965485' \
+--data-urlencode 'contact_point=dadibuvu@priyomail.us' \
+--data-urlencode 'contact_point_type=EMAIL_ADDRESS' \
+--data-urlencode 'csi=XM-M-zlcHAsgtt2ABh7qIUID' \
+--data-urlencode 'reg_integrity=Q8W2BUYgG-9Uq879MqwOhuplPV49uA_r6AGY_k_fGbpTBJq5uARyDL4oM9AQjhI67ffrzrbjo_JNc-y0ALvYGq8ECEo28ZssdLgD87lJXv5EKpUdByWqR4CMP_AhCGjBoLc_xyOIi-8tJbvmQID8B2dIBZphA_v4sOpdZkwGDa3z72jrT3mEujFVaxAz-LcGG_GOcxSw6cI7QSPusPciZDvXaYQh4S3G8ixymHyfZgHT4cc33PTPg_C-N2InuuQ0KgILulwiOSBxpbmXSgPpI1f-MDXLkI2X1mbNQY5j00Ui9W6xFG34zHvGmkae_mRG1HLjmzcd2LHok_aHd7Zg3Ptyo71SMc5AX3MLxy6grjDivg|kregenc' \
+--data-urlencode 'source_app_id=1302642031697155' \
+--data-urlencode 'waterfall_id=2d885f01-91da-4866-9b11-6163fe8d4b0b' \
+--data-urlencode '__user=0' \
+--data-urlencode '__a=1' \
+--data-urlencode '__req=k' \
+--data-urlencode '__hs=20786.HYP:frl_comet_auth_pkg.2.1...0' \
+--data-urlencode 'dpr=2' \
+--data-urlencode '__ccg=EXCELLENT' \
+--data-urlencode '__rev=1056518243' \
+--data-urlencode '__s=c6zhh9:arvbbg:n92vcz' \
+--data-urlencode '__hsi=7713648333655465870' \
+--data-urlencode '__dyn=7xe6E5q5U5ObwKBAg5S1Dxu13w8CewSwMwNw9G2S0lW4o0B-q1ew2io2awpUO0n24o5-0Bo7O2l0Fwqo31w9O0H8-U2zxe2GewbS361qw8Xwn82Lw6OyES1Tw8W0Lo6-1FwCwe-1Iw4swUw8S1Tw4-w3C8doW0DE' \
+--data-urlencode '__csr=q1EWQVklpGAWlbGRmAxbjS-OT9OOKGbnH9DyuWHUjKaBgLAG49Qemm_zV80p3wbm584mpw0YqDzqzreA48SmAu1ha0xp8sxrwoE5t4zogo01CyU0eVagoyEKkw0mrw1jq08iw16O0ewCxsw1NQ1Pw57hUB2VQ1vw8O3qE2Zxh1u9G' \
+--data-urlencode '__hsdp=83xOsA2G5m1hg560Q2059w2MA0H835yE7500qZ80sRw' \
+--data-urlencode '__hblp=0a-3m1qyUG3C1GwpUrw4iAxu0aVy8f87279o5q1byE7a6808TE0h6w1HK06-o2Qw1E20tCcw2aomxq0re07JEeU1eU13E' \
+--data-urlencode '__sjsp=83xOsAmw90' \
+--data-urlencode '__comet_req=33' \
+--data-urlencode 'lsd=AdT6mCaqrSnN2ceGaOKiMV3bzDc' \
+--data-urlencode 'jazoest=22352' \
+--data-urlencode '__spin_r=1056518243' \
+--data-urlencode '__spin_b=trunk' \
+--data-urlencode '__spin_t=1795973706' \
+--data-urlencode '__jssesw=1'
+
+response rakte mone nai 🤣🤣
+
+curl 3
+curl --http2 -L -X POST 'https://auth.meta.com/api/kadabra/register/' \
+-H 'User-Agent: Mozilla/5.0 (Linux; Android 12; itel S665L Build/SP1A.210812.016) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.8103.50 Mobile Safari/537.36' \
+-H 'Accept-Encoding: gzip, deflate, br, zstd' \
+-H 'Content-Type: application/x-www-form-urlencoded' \
+-H 'sec-ch-ua-full-version-list: ' \
+-H 'sec-ch-ua-platform: "Android"' \
+-H 'sec-ch-ua: "Not-A.Brand";v="99", "Android WebView";v="157", "Chromium";v="157"' \
+-H 'sec-ch-ua-model: ""' \
+-H 'sec-ch-ua-mobile: ?1' \
+-H 'x-asbd-id: 359341' \
+-H 'x-fb-entry-nonce: 6gFS0T3d' \
+-H 'x-fb-lsd: AdQsedlXLNLb58yfDDdDwu7A5Iw' \
+-H 'sec-ch-prefers-color-scheme: light' \
+-H 'sec-ch-ua-platform-version: ""' \
+-H 'origin: https://auth.meta.com' \
+-H 'x-requested-with: mark.via.gp' \
+-H 'sec-fetch-site: same-origin' \
+-H 'sec-fetch-mode: cors' \
+-H 'sec-fetch-dest: empty' \
+-H 'referer: https://auth.meta.com/?waterfall_id=2d885f01-91da-4866-9b11-6163fe8d4b0b&redirect_uri=https%3A%2F%2Fauth.meta.com%2Foidc%2F%3Fapp_id%3D1302642031697155%26redirect_uri%3Dhttps%253A%252F%252Fauth.muse.ai%252Foidc%252Fmuse%252F%26response_type%3Dcode%26scope%3Dopenid%252Blinking%26state%3DeyJjc3JmX3Rva2VuIjoiUHQwa2h0a0VFQzJMT1pVTjdDWFFFZWMzS29QVTR6alBMdzFyZnZya0NibyIsInJlZGlyZWN0X3RvIjoiaHR0cHM6Ly9tdXNlLmFpL29pZGMvY2FsbGJhY2sifQ%253D%253D%26waterfall_id%3D2d885f01-91da-4866-9b11-6163fe8d4b0b%26code_challenge%3DJQW3MFOH_vbQca-muOk-szs4eJ6CPe_R1LV6l-msFsI%26code_challenge_method%3DS256&source_app_id=1302642031697155&force_reauth=0&rcs=ATqna5cr9viIUtEpVcH5ubGRqQwaHnO-SX5BdO73pSO0i9vIlIcqcx7io_6ZeSatzcKLQc-eJWtPaFAyhK-S4UJBRWvR873Wg9GbmUmpTzlNS1shcB0u1aXtoTVULF5wJ3-IPrj4oJsAVC0rLVIF7TscQew2JrEZ6vZUbccYtZgOeLH6i9Lypb2lb35PbCj3s4m_REQhG0wi5OSocUxfl_6XgUYveuUGFbkU8Iwl7-1AWpkFoNKrTnukvoprR3N7B4IoqGhyBg0MvzmhK2LXAkr3kBQNqQ' \
+-H 'accept-language: en-US,en;q=0.9' \
+-H 'priority: u=1, i' \
+-H 'Cookie: datr=xGIMa6Dbiwgq0_kWtm8_3Z6T; ps_l=1; ps_n=1; meta_csrf=EORDLf4UbmX4jjNJrgq2Ft' \
+--data-urlencode 'client_consent_timestamp=1795973880' \
+--data-urlencode 'nta_disclosures_summary_cms_id' \
+--data-urlencode 'tos_cms_id=957798449862312' \
+--data-urlencode 'username=Unused' \
+--data-urlencode 'consent_version' \
+--data-urlencode 'contact_point=hewynera@temptomail.org' \
+--data-urlencode 'contact_point_type=EMAIL_ADDRESS' \
+--data-urlencode 'csi=iIIeelPm_Sqn_vRVXKxOU48D' \
+--data-urlencode 'date_of_birth=2000-11-29' \
+--data-urlencode 'device_id' \
+--data-urlencode 'fb_encrypted_access_token' \
+--data-urlencode 'fb_oidc_access_token' \
+--data-urlencode 'first_name' \
+--data-urlencode 'github_prefill' \
+--data-urlencode 'google_id_token' \
+--data-urlencode 'has_youth_consent=false' \
+--data-urlencode 'ig_encrypted_access_token' \
+--data-urlencode 'ig_encrypted_auth_header' \
+--data-urlencode 'ig_oidc_access_token' \
+--data-urlencode 'last_name' \
+--data-urlencode 'opt_into_marketing=false' \
+--data-urlencode 'password=#PWD_BROWSER:5:1795973905:ARZQAI86mnCOeKKz6oxF67Bkqg9hTkNMx9GGFXx/tnSHc1ckhHETzACy92HUlXEOJNSei89Ox2jBwVvztFdWNVTQC/FwG56AQ4fOB4pF2HKUTyjMRzfxuiLajDnIeZdIcRzXEwcfMT/bcDyRLiI=' \
+--data-urlencode 'passwordless_registration=false' \
+--data-urlencode 'redirect_uri=https://auth.meta.com/oidc/?app_id=1302642031697155&redirect_uri=https%3A%2F%2Fauth.muse.ai%2Foidc%2Fmuse%2F&response_type=code&scope=openid%2Blinking&state=eyJjc3JmX3Rva2VuIjoiUHQwa2h0a0VFQzJMT1pVTjdDWFFFZWMzS29QVTR6alBMdzFyZnZya0NibyIsInJlZGlyZWN0X3RvIjoiaHR0cHM6Ly9tdXNlLmFpL29pZGMvY2FsbGJhY2sifQ%3D%3D&waterfall_id=2d885f01-91da-4866-9b11-6163fe8d4b0b&code_challenge=JQW3MFOH_vbQca-muOk-szs4eJ6CPe_R1LV6l-msFsI&code_challenge_method=S256' \
+--data-urlencode 'reg_integrity=Q8W2BUYxSQdJTFY8L71vhldK5to20HDf9ObH5vUpJytDJdm-ufznf0N_RgwvfkOT1I-FEp9-H7UbkTFDZ6kNSXcTlSEgCz-nwLGo1ZJZMtHntZTNiUVZmJeIFYZFRTTI6N-LExytIOrXSoq2x7miSxxbMAAG8cZJyltgGDuiivbvQWky0zdsw2FWOL9Bpa3nl-i3rKbrv_0QAwtjWOpRJXzut3QGChUYGf0k5Nzpu3vu8Yw2la7U1sfwYflBJQ2gE96FPV-bKm8__xXa0xkMX8Z0WF6T56qvWCMTi81fN4-Qx2xTH5d965ZMFE0vTkvBi35bgnL0Gw7OLcRXOCPI8-D17irV5CjpFQJLmtHh7_ditqtyDey6RVp3FpdWug2mMbL-IzOXanqgBP6N9ekFVnA9yij_uWQgoX6w|kregenc' \
+--data-urlencode 'should_save_credentials=false' \
+--data-urlencode 'source_app_id=1302642031697155' \
+--data-urlencode 'third_party_age_verification_id' \
+--data-urlencode 'waterfall_id=2d885f01-91da-4866-9b11-6163fe8d4b0b' \
+--data-urlencode 'caa_event_flow=ntm' \
+--data-urlencode 'entry_point=login_home' \
+--data-urlencode 'event_client_time=1795973905.986' \
+--data-urlencode 'is_kadabra_zero=false' \
+--data-urlencode 'reg_navigation_flow_name=new_to_family_c50_r1' \
+--data-urlencode 'regulation_jurisdiction=["BD"]' \
+--data-urlencode 'qpl_join_id=f2172e7436a2b192f' \
+--data-urlencode '__user=0' \
+--data-urlencode '__a=1' \
+--data-urlencode '__req=z' \
+--data-urlencode '__hs=20786.HYP:frl_comet_auth_pkg.2.1...0' \
+--data-urlencode 'dpr=2' \
+--data-urlencode '__ccg=EXCELLENT' \
+--data-urlencode '__rev=1056518243' \
+--data-urlencode '__s=pqqdcb:0gst7a:rq7ra5' \
+--data-urlencode '__hsi=7713648857555046063' \
+--data-urlencode '__dyn=7xe6E5q5U5ObwKBAg5S1Dxu13w8CewSwMwNw9G2S0lW4o0B-q1ew2io2awpUO0n24o5-0Bo7O2l0Fwqo31w9O0H8-U2zxe2GewbS361qw8Xwn82Lw6OyES1Tw8W0Lo6-1FwCwe-1Iw4swUw8S1Tw4-w3C8doW0DE' \
+--data-urlencode '__csr=q1EWQVklpGAWlbGRmAxbjS-OT9OOKGbnH9DyuWHUjKaBgLAG49Qemm_zV80p3wbm584mpw0YqDzqzreA48SmAu1ha0xp8sxrwoE5t4zogo01CyU0eVagoyEKkw0mrw1jq08iw16O0ewCxsw1NQ1Pw57hUB2VQ1vw8O3qE2Zxh1u9G' \
+--data-urlencode '__hsdp=83xOsA2G5m1hg560Q2059w2MA0H835yE7500qZ80sRw' \
+--data-urlencode '__hblp=0a-3m1qyUG3C1GwpUrw4iAxu0aVy8f87279o5q1byE7a6808TE0h6w1HK06-o2Qw1E20tCcw2aomxq0re07JEeU1eU13E' \
+--data-urlencode '__sjsp=83xOsAmw90' \
+--data-urlencode '__comet_req=33' \
+--data-urlencode 'lsd=AdQsedlXLNLb58yfDDdDwu7A5Iw' \
+--data-urlencode 'jazoest=22323' \
+--data-urlencode '__spin_r=1056518243' \
+--data-urlencode '__spin_b=trunk' \
+--data-urlencode '__spin_t=1795973828' \
+--data-urlencode '__jssesw=1'
+
+response atare rakte mone nai 🤣

@@ -1,0 +1,1178 @@
+import logging
+import re
+import sqlite3
+import threading
+from datetime import datetime, timedelta, timezone
+from typing import Any, Dict, Optional, Tuple
+
+import requests
+import telebot
+from telebot import types
+
+# =========================================================
+# ১. কনফিগারেশন (এখানে আপনার Bot Token ও Admin ID বসান)
+# =========================================================
+BOT_TOKEN = "9169279822:AAF11IKma5RF9qb97ZsfK7SY8fpuadRNTEg"
+ADMIN_IDS = {8820999381}  # আপনার টেলিগ্রাম Numeric User ID (/myid লিখে দেখুন)
+
+BKASH_NUMBER = "01354611880"
+SUPPORT_USERNAME = "@Arafat_bhai09"
+DB_PATH = "bot_database.db"
+
+# Firebase Config (SMART EARNING Z - Tool #3: META AI ULTRA PRO MAX)
+FIREBASE_PROJECT_ID = "smart-earning-z-8e057"
+FIREBASE_API_KEY = "AIzaSyA6_Vc_5934hrt2RPVTX6pMd2Qiw3m-_W8"
+FIRESTORE_COLLECTION = "horizon_suite_approvals"
+FIRESTORE_BASE_URL = f"https://firestore.googleapis.com/v1/projects/{FIREBASE_PROJECT_ID}/databases/(default)"
+
+# =========================================================
+# ২. প্যাকেজ ও ReplyKeyboard বাটন (৳৭০ ও ৳১০০)
+# =========================================================
+BTN_DEPOSIT = "💰 ডিপোজিট করুন"
+BTN_PACKAGES = "📦 প্যাকেজ কিনুন"
+BTN_PROFILE = "👤 আমার ব্যালেন্স ও স্ট্যাটাস"
+BTN_HELP = "📋 নিয়মাবলী ও সাপোর্ট"
+BTN_ADMIN_PANEL = "👑 অ্যাডমিন প্যানেল"
+
+BTN_BACK_MAIN = "🔙 মেইন মেনু"
+BTN_CANCEL = "❌ বাতিল করুন"
+
+BTN_PKG_1 = "🥉 প্যাক ১ • ২ দিন (২৫০/দিন) — ৳৭০"
+BTN_PKG_2 = "🥇 প্যাক ২ • ৪ দিন (৫০০/দিন) — ৳১০০"
+
+BTN_AMT_70 = "💵 ৳70 (প্যাক ১)"
+BTN_AMT_100 = "💵 ৳100 (প্যাক ২)"
+BTN_AMT_200 = "💵 ৳200"
+BTN_AMT_500 = "💵 ৳500"
+
+BTN_CONFIRM_BUY = "✅ কনফার্ম ও কিনুন"
+
+BTN_ADMIN_PENDING = "⏳ পেন্ডিং ডিপোজিট"
+BTN_ADMIN_STATS = "📊 বট স্ট্যাটাস"
+
+PACKAGES: Dict[str, Dict[str, Any]] = {
+    "pkg_2d": {
+        "button": BTN_PKG_1,
+        "name": "প্যাক ১ (২ দিন মেয়াদ)",
+        "price": 70,
+        "days": 2,
+        "daily_limit": 250,
+        "total_limit": 0,
+    },
+    "pkg_4d": {
+        "button": BTN_PKG_2,
+        "name": "প্যাক ২ (৪ দিন মেয়াদ)",
+        "price": 100,
+        "days": 4,
+        "daily_limit": 500,
+        "total_limit": 0,
+    },
+}
+
+PKG_BY_BUTTON = {pkg["button"]: (key, pkg) for key, pkg in PACKAGES.items()}
+QUICK_DEPOSIT_AMOUNTS = {
+    BTN_AMT_70: 70,
+    BTN_AMT_100: 100,
+    BTN_AMT_200: 200,
+    BTN_AMT_500: 500,
+}
+
+EMAIL_REGEX = re.compile(r"^[a-z0-9._%+\-]+@[a-z0-9.\-]+\.[a-z]{2,}$")
+TRX_REGEX = re.compile(r"^[A-Za-z0-9]{6,20}$")
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
+logger = logging.getLogger(__name__)
+
+bot = telebot.TeleBot(BOT_TOKEN, parse_mode="HTML")
+db_lock = threading.RLock()
+
+
+# =========================================================
+# ৩. SQLite ডাটাবেস হেল্পার
+# =========================================================
+def get_conn() -> sqlite3.Connection:
+    conn = sqlite3.connect(DB_PATH, check_same_thread=False, timeout=15)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
+def init_db() -> None:
+    with db_lock:
+        conn = get_conn()
+        try:
+            conn.execute("PRAGMA journal_mode=WAL;")
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS users (
+                    user_id INTEGER PRIMARY KEY,
+                    username TEXT DEFAULT '',
+                    full_name TEXT DEFAULT '',
+                    balance REAL DEFAULT 0,
+                    last_email TEXT DEFAULT '',
+                    created_at TEXT DEFAULT CURRENT_TIMESTAMP
+                );
+                """
+            )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS deposits (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id INTEGER NOT NULL,
+                    amount REAL NOT NULL,
+                    trx_id TEXT NOT NULL,
+                    status TEXT NOT NULL DEFAULT 'pending',
+                    reviewed_by INTEGER,
+                    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+                    reviewed_at TEXT
+                );
+                """
+            )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS orders (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id INTEGER NOT NULL,
+                    pkg_key TEXT NOT NULL,
+                    pkg_name TEXT NOT NULL,
+                    price REAL NOT NULL,
+                    email TEXT NOT NULL,
+                    days INTEGER NOT NULL,
+                    daily_limit INTEGER NOT NULL,
+                    expires_at TEXT NOT NULL,
+                    created_at TEXT DEFAULT CURRENT_TIMESTAMP
+                );
+                """
+            )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS user_states (
+                    user_id INTEGER PRIMARY KEY,
+                    step TEXT DEFAULT '',
+                    temp_amount REAL DEFAULT 0,
+                    temp_pkg TEXT DEFAULT '',
+                    temp_email TEXT DEFAULT ''
+                );
+                """
+            )
+            conn.commit()
+        finally:
+            conn.close()
+
+
+def ensure_user(user: types.User) -> None:
+    full_name = " ".join(filter(None, [user.first_name, user.last_name])).strip() or "User"
+    username = user.username or ""
+    with db_lock:
+        conn = get_conn()
+        try:
+            conn.execute(
+                """
+                INSERT INTO users (user_id, username, full_name)
+                VALUES (?, ?, ?)
+                ON CONFLICT(user_id) DO UPDATE SET
+                    username = excluded.username,
+                    full_name = excluded.full_name
+                """,
+                (user.id, username, full_name),
+            )
+            conn.commit()
+        finally:
+            conn.close()
+
+
+def get_user(user_id: int) -> Optional[sqlite3.Row]:
+    with db_lock:
+        conn = get_conn()
+        try:
+            return conn.execute("SELECT * FROM users WHERE user_id = ?", (user_id,)).fetchone()
+        finally:
+            conn.close()
+
+
+def set_state(
+    user_id: int,
+    step: str = "",
+    temp_amount: float = 0,
+    temp_pkg: str = "",
+    temp_email: str = "",
+) -> None:
+    with db_lock:
+        conn = get_conn()
+        try:
+            conn.execute(
+                """
+                INSERT INTO user_states (user_id, step, temp_amount, temp_pkg, temp_email)
+                VALUES (?, ?, ?, ?, ?)
+                ON CONFLICT(user_id) DO UPDATE SET
+                    step = excluded.step,
+                    temp_amount = excluded.temp_amount,
+                    temp_pkg = excluded.temp_pkg,
+                    temp_email = excluded.temp_email
+                """,
+                (user_id, step, temp_amount, temp_pkg, temp_email),
+            )
+            conn.commit()
+        finally:
+            conn.close()
+
+
+def get_state(user_id: int) -> sqlite3.Row:
+    with db_lock:
+        conn = get_conn()
+        try:
+            row = conn.execute("SELECT * FROM user_states WHERE user_id = ?", (user_id,)).fetchone()
+            if row:
+                return row
+            conn.execute("INSERT OR IGNORE INTO user_states (user_id) VALUES (?)", (user_id,))
+            conn.commit()
+            return conn.execute("SELECT * FROM user_states WHERE user_id = ?", (user_id,)).fetchone()
+        finally:
+            conn.close()
+
+
+def clear_state(user_id: int) -> None:
+    set_state(user_id, "", 0, "", "")
+
+
+def is_trx_used(trx_id: str) -> bool:
+    with db_lock:
+        conn = get_conn()
+        try:
+            row = conn.execute(
+                "SELECT id FROM deposits WHERE UPPER(trx_id) = UPPER(?) AND status IN ('pending', 'approved')",
+                (trx_id,),
+            ).fetchone()
+            return row is not None
+        finally:
+            conn.close()
+
+
+def create_deposit(user_id: int, amount: float, trx_id: str) -> int:
+    with db_lock:
+        conn = get_conn()
+        try:
+            cur = conn.execute(
+                "INSERT INTO deposits (user_id, amount, trx_id, status) VALUES (?, ?, ?, 'pending')",
+                (user_id, amount, trx_id.upper()),
+            )
+            conn.commit()
+            return int(cur.lastrowid)
+        finally:
+            conn.close()
+
+
+def approve_deposit_db(dep_id: int, admin_id: int) -> Tuple[bool, str, Optional[sqlite3.Row]]:
+    with db_lock:
+        conn = get_conn()
+        try:
+            dep = conn.execute("SELECT * FROM deposits WHERE id = ?", (dep_id,)).fetchone()
+            if not dep:
+                return False, "ডিপোজিট পাওয়া যায়নি।", None
+            if dep["status"] != "pending":
+                return False, f"এই ডিপোজিট আগেই {dep['status']} হয়ে গেছে।", dep
+
+            conn.execute(
+                "UPDATE deposits SET status = 'approved', reviewed_by = ?, reviewed_at = CURRENT_TIMESTAMP WHERE id = ?",
+                (admin_id, dep_id),
+            )
+            conn.execute(
+                "UPDATE users SET balance = balance + ? WHERE user_id = ?",
+                (dep["amount"], dep["user_id"]),
+            )
+            conn.commit()
+            updated_dep = conn.execute("SELECT * FROM deposits WHERE id = ?", (dep_id,)).fetchone()
+            return True, "অ্যাপ্রুভ সম্পন্ন!", updated_dep
+        finally:
+            conn.close()
+
+
+def reject_deposit_db(dep_id: int, admin_id: int) -> Tuple[bool, str, Optional[sqlite3.Row]]:
+    with db_lock:
+        conn = get_conn()
+        try:
+            dep = conn.execute("SELECT * FROM deposits WHERE id = ?", (dep_id,)).fetchone()
+            if not dep:
+                return False, "ডিপোজিট পাওয়া যায়নি।", None
+            if dep["status"] != "pending":
+                return False, f"এই ডিপোজিট আগেই {dep['status']} হয়ে গেছে।", dep
+
+            conn.execute(
+                "UPDATE deposits SET status = 'rejected', reviewed_by = ?, reviewed_at = CURRENT_TIMESTAMP WHERE id = ?",
+                (admin_id, dep_id),
+            )
+            conn.commit()
+            return True, "রিজেক্ট করা হয়েছে।", dep
+        finally:
+            conn.close()
+
+
+def deduct_balance_atomic(user_id: int, price: float) -> Tuple[bool, float]:
+    with db_lock:
+        conn = get_conn()
+        try:
+            cur = conn.execute(
+                "UPDATE users SET balance = balance - ? WHERE user_id = ? AND balance >= ?",
+                (price, user_id, price),
+            )
+            conn.commit()
+            row = conn.execute("SELECT balance FROM users WHERE user_id = ?", (user_id,)).fetchone()
+            new_bal = float(row["balance"]) if row else 0.0
+            return cur.rowcount > 0, new_bal
+        finally:
+            conn.close()
+
+
+def refund_balance(user_id: int, amount: float) -> None:
+    with db_lock:
+        conn = get_conn()
+        try:
+            conn.execute("UPDATE users SET balance = balance + ? WHERE user_id = ?", (amount, user_id))
+            conn.commit()
+        finally:
+            conn.close()
+
+
+def save_order(
+    user_id: int,
+    pkg_key: str,
+    pkg_name: str,
+    price: float,
+    email: str,
+    days: int,
+    daily_limit: int,
+    expires_iso: str,
+) -> None:
+    with db_lock:
+        conn = get_conn()
+        try:
+            conn.execute(
+                """
+                INSERT INTO orders (user_id, pkg_key, pkg_name, price, email, days, daily_limit, expires_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (user_id, pkg_key, pkg_name, price, email, days, daily_limit, expires_iso),
+            )
+            conn.execute("UPDATE users SET last_email = ? WHERE user_id = ?", (email, user_id))
+            conn.commit()
+        finally:
+            conn.close()
+
+
+# =========================================================
+# ৪. Firebase Firestore Real-Time Approval (Tool #3)
+# =========================================================
+def approve_tool3_in_firebase(
+    email: str,
+    user_name: str,
+    days: int,
+    daily_limit: int,
+    total_limit: int = 0,
+) -> Tuple[bool, str, str]:
+    clean_email = email.strip().lower()
+    if not EMAIL_REGEX.match(clean_email):
+        return False, "ইমেইল ফরম্যাট সঠিক নয়।", ""
+
+    now_utc = datetime.now(timezone.utc)
+    expires_dt = now_utc + timedelta(days=days)
+    expires_iso = expires_dt.strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z"
+
+    doc_name = f"projects/{FIREBASE_PROJECT_ID}/databases/(default)/documents/{FIRESTORE_COLLECTION}/{clean_email}"
+    url = f"{FIRESTORE_BASE_URL}/documents:commit?key={FIREBASE_API_KEY}"
+
+    payload = {
+        "writes": [
+            {
+                "update": {
+                    "name": doc_name,
+                    "fields": {
+                        "email": {"stringValue": clean_email},
+                        "userName": {"stringValue": user_name[:60] or clean_email.split("@")[0]},
+                        "durationValue": {"integerValue": str(days)},
+                        "durationUnit": {"stringValue": "DAY"},
+                        "isLifetime": {"booleanValue": False},
+                        "accountLimit": {"integerValue": str(total_limit)},
+                        "accountsUsed": {"integerValue": "0"},
+                        "dailyLimit": {"integerValue": str(daily_limit)},
+                        "dailyUsed": {"integerValue": "0"},
+                        "dailyDateKey": {"stringValue": ""},
+                        "expiresAt": {"timestampValue": expires_iso},
+                        "active": {"booleanValue": True},
+                    },
+                },
+                "updateTransforms": [
+                    {
+                        "fieldPath": "approvedAt",
+                        "setToServerValue": "REQUEST_TIME",
+                    }
+                ],
+            }
+        ]
+    }
+
+    try:
+        resp = requests.post(url, json=payload, timeout=15)
+        if resp.status_code == 200:
+            return True, "রিয়েল-টাইম অ্যাপ্রুভ সফল!", expires_iso
+        logger.error("Firestore error %s: %s", resp.status_code, resp.text)
+        return False, f"Firebase Error ({resp.status_code})", ""
+    except Exception as ex:
+        logger.exception("Firebase request failed")
+        return False, f"নেটওয়ার্ক সমস্যা: {ex}", ""
+
+
+def fetch_firebase_status(email: str) -> Optional[Dict[str, Any]]:
+    clean_email = email.strip().lower()
+    if not clean_email or not EMAIL_REGEX.match(clean_email):
+        return None
+    url = f"{FIRESTORE_BASE_URL}/documents/{FIRESTORE_COLLECTION}/{clean_email}?key={FIREBASE_API_KEY}"
+    try:
+        resp = requests.get(url, timeout=10)
+        if resp.status_code != 200:
+            return None
+        fields = resp.json().get("fields", {})
+        if not fields:
+            return None
+        return {
+            "active": fields.get("active", {}).get("booleanValue", False),
+            "daily_limit": int(fields.get("dailyLimit", {}).get("integerValue", 0)),
+            "daily_used": int(fields.get("dailyUsed", {}).get("integerValue", 0)),
+            "accounts_used": int(fields.get("accountsUsed", {}).get("integerValue", 0)),
+            "expires_at": fields.get("expiresAt", {}).get("timestampValue", ""),
+        }
+    except Exception:
+        return None
+
+
+# =========================================================
+# ৫. ReplyKeyboardMarkup কিবোর্ড
+# =========================================================
+def main_menu_kb(is_admin: bool = False) -> types.ReplyKeyboardMarkup:
+    kb = types.ReplyKeyboardMarkup(resize_keyboard=True, row_width=2)
+    kb.add(types.KeyboardButton(BTN_DEPOSIT), types.KeyboardButton(BTN_PACKAGES))
+    kb.add(types.KeyboardButton(BTN_PROFILE), types.KeyboardButton(BTN_HELP))
+    if is_admin:
+        kb.add(types.KeyboardButton(BTN_ADMIN_PANEL))
+    return kb
+
+
+def packages_reply_kb() -> types.ReplyKeyboardMarkup:
+    kb = types.ReplyKeyboardMarkup(resize_keyboard=True, row_width=1)
+    kb.add(types.KeyboardButton(BTN_PKG_1), types.KeyboardButton(BTN_PKG_2), types.KeyboardButton(BTN_BACK_MAIN))
+    return kb
+
+
+def deposit_amount_kb() -> types.ReplyKeyboardMarkup:
+    kb = types.ReplyKeyboardMarkup(resize_keyboard=True, row_width=2)
+    kb.add(types.KeyboardButton(BTN_AMT_70), types.KeyboardButton(BTN_AMT_100))
+    kb.add(types.KeyboardButton(BTN_AMT_200), types.KeyboardButton(BTN_AMT_500))
+    kb.add(types.KeyboardButton(BTN_CANCEL))
+    return kb
+
+
+def insufficient_bal_kb() -> types.ReplyKeyboardMarkup:
+    kb = types.ReplyKeyboardMarkup(resize_keyboard=True, row_width=2)
+    kb.add(types.KeyboardButton(BTN_DEPOSIT), types.KeyboardButton(BTN_PACKAGES))
+    kb.add(types.KeyboardButton(BTN_BACK_MAIN))
+    return kb
+
+
+def confirm_buy_kb() -> types.ReplyKeyboardMarkup:
+    kb = types.ReplyKeyboardMarkup(resize_keyboard=True, row_width=2)
+    kb.add(types.KeyboardButton(BTN_CONFIRM_BUY), types.KeyboardButton(BTN_CANCEL))
+    return kb
+
+
+def cancel_kb() -> types.ReplyKeyboardMarkup:
+    kb = types.ReplyKeyboardMarkup(resize_keyboard=True, row_width=1)
+    kb.add(types.KeyboardButton(BTN_CANCEL))
+    return kb
+
+
+def admin_menu_kb() -> types.ReplyKeyboardMarkup:
+    kb = types.ReplyKeyboardMarkup(resize_keyboard=True, row_width=2)
+    kb.add(types.KeyboardButton(BTN_ADMIN_PENDING), types.KeyboardButton(BTN_ADMIN_STATS))
+    kb.add(types.KeyboardButton(BTN_BACK_MAIN))
+    return kb
+
+
+def admin_deposit_inline_kb(dep_id: int) -> types.InlineKeyboardMarkup:
+    kb = types.InlineKeyboardMarkup(row_width=2)
+    kb.add(
+        types.InlineKeyboardButton(f"✅ Approve (#{dep_id})", callback_data=f"adm_app:{dep_id}"),
+        types.InlineKeyboardButton(f"❌ Reject (#{dep_id})", callback_data=f"adm_rej:{dep_id}"),
+    )
+    return kb
+
+
+# =========================================================
+# ৬. ফরম্যাটিং হেল্পার
+# =========================================================
+def format_bd_time(iso_str: str) -> str:
+    if not iso_str:
+        return "N/A"
+    try:
+        dt = datetime.fromisoformat(iso_str.replace("Z", "+00:00"))
+        bd_dt = dt.astimezone(timezone(timedelta(hours=6)))
+        return bd_dt.strftime("%d %b %Y, %I:%M %p")
+    except Exception:
+        return iso_str
+
+
+def packages_overview_text(balance: float) -> str:
+    return (
+        "📦 <b>META AI ULTRA PRO MAX (Tool #3) প্যাকেজ সমূহ</b>\n"
+        "━━━━━━━━━━━━━━━━━━━━━━\n"
+        f"💳 আপনার বর্তমান ব্যালেন্স: <b>৳{balance:.0f}</b>\n\n"
+        "🥉 <b>প্যাক ১ — ৳70</b>\n"
+        "• মেয়াদ: <b>২ দিন</b> (অটো এক্সপায়ার)\n"
+        "• ডেইলি লিমিট: <b>২৫০ একাউন্ট/দিন</b> (রাত ১২টায় রিসেট)\n"
+        "• ২ দিনে সর্বোচ্চ: <b>৫০০ একাউন্ট</b>\n\n"
+        "🥇 <b>প্যাক ২ — ৳100</b>\n"
+        "• মেয়াদ: <b>৪ দিন</b> (অটো এক্সপায়ার)\n"
+        "• ডেইলি লিমিট: <b>৫০০ একাউন্ট/দিন</b> (রাত ১২টায় রিসেট)\n"
+        "• ৪ দিনে সর্বোচ্চ: <b>২০০০ একাউন্ট</b>\n\n"
+        "👇 নিচের কিবোর্ড থেকে যেকোনো প্যাকেজ সিলেক্ট করুন:"
+    )
+
+
+def send_main_menu(user_id: int, name: str, balance: float) -> None:
+    text = (
+        f"👋 স্বাগতম <b>{name}</b>!\n"
+        "🔥 <b>SMART EARNING Z — Auto Approval Bot</b>\n\n"
+        f"💳 আপনার ব্যালেন্স: <b>৳{balance:.0f}</b>\n\n"
+        "🔹 ডিপোজিট করে ব্যালেন্স এড করুন\n"
+        "🔹 ব্যালেন্স দিয়ে <b>META AI ULTRA PRO MAX</b> প্যাকেজ কিনুন\n"
+        "🔹 ইমেইল দিলেই রিয়েল-টাইম অটো অ্যাপ্রুভ হবে ✅\n\n"
+        "👇 নিচের বাটন থেকে অপশন সিলেক্ট করুন:"
+    )
+    bot.send_message(user_id, text, reply_markup=main_menu_kb(user_id in ADMIN_IDS))
+
+
+# =========================================================
+# ৭. ইউজার ও অ্যাডমিন কমান্ড হ্যান্ডলার
+# =========================================================
+@bot.message_handler(commands=["start", "menu"])
+def cmd_start(message: types.Message) -> None:
+    ensure_user(message.from_user)
+    clear_state(message.from_user.id)
+    u = get_user(message.from_user.id)
+    bal = float(u["balance"]) if u else 0.0
+    send_main_menu(message.from_user.id, message.from_user.first_name or "User", bal)
+
+
+@bot.message_handler(commands=["myid"])
+def cmd_myid(message: types.Message) -> None:
+    bot.reply_to(message, f"🆔 আপনার Telegram User ID: <code>{message.from_user.id}</code>")
+
+
+@bot.message_handler(commands=["admin"])
+def cmd_admin(message: types.Message) -> None:
+    if message.from_user.id not in ADMIN_IDS:
+        bot.reply_to(message, "⛔ এটি শুধু অ্যাডমিনের জন্য।")
+        return
+    clear_state(message.from_user.id)
+    show_admin_panel(message.from_user.id)
+
+
+@bot.message_handler(commands=["pending"])
+def cmd_pending(message: types.Message) -> None:
+    if message.from_user.id not in ADMIN_IDS:
+        return
+    send_pending_deposits(message.from_user.id)
+
+
+@bot.message_handler(commands=["addbal"])
+def cmd_addbal(message: types.Message) -> None:
+    if message.from_user.id not in ADMIN_IDS:
+        return
+    parts = message.text.split()
+    if len(parts) != 3:
+        bot.reply_to(message, "ব্যবহার: <code>/addbal USER_ID AMOUNT</code>")
+        return
+    try:
+        uid = int(parts[1])
+        amt = float(parts[2])
+        if amt <= 0:
+            raise ValueError
+    except ValueError:
+        bot.reply_to(message, "❌ সঠিক USER_ID এবং AMOUNT দিন।")
+        return
+
+    with db_lock:
+        conn = get_conn()
+        try:
+            u = conn.execute("SELECT user_id FROM users WHERE user_id = ?", (uid,)).fetchone()
+            if not u:
+                conn.execute("INSERT INTO users (user_id, balance) VALUES (?, ?)", (uid, amt))
+            else:
+                conn.execute("UPDATE users SET balance = balance + ? WHERE user_id = ?", (amt, uid))
+            conn.commit()
+            row = conn.execute("SELECT balance FROM users WHERE user_id = ?", (uid,)).fetchone()
+            new_bal = float(row["balance"])
+        finally:
+            conn.close()
+
+    bot.reply_to(message, f"✅ ইউজার <code>{uid}</code>-এর ব্যালেন্সে ৳{amt:.0f} যোগ হয়েছে। মোট: ৳{new_bal:.0f}")
+    try:
+        bot.send_message(uid, f"🎉 অ্যাডমিন আপনার অ্যাকাউন্টে <b>৳{amt:.0f}</b> যোগ করেছেন!\n💳 নতুন ব্যালেন্স: <b>৳{new_bal:.0f}</b>")
+    except Exception:
+        pass
+
+
+@bot.message_handler(commands=["cutbal"])
+def cmd_cutbal(message: types.Message) -> None:
+    if message.from_user.id not in ADMIN_IDS:
+        return
+    parts = message.text.split()
+    if len(parts) != 3:
+        bot.reply_to(message, "ব্যবহার: <code>/cutbal USER_ID AMOUNT</code>")
+        return
+    try:
+        uid = int(parts[1])
+        amt = float(parts[2])
+        if amt <= 0:
+            raise ValueError
+    except ValueError:
+        bot.reply_to(message, "❌ সঠিক USER_ID এবং AMOUNT দিন।")
+        return
+
+    ok, new_bal = deduct_balance_atomic(uid, amt)
+    if not ok:
+        bot.reply_to(message, f"❌ ইউজারের ব্যালেন্স যথেষ্ট নয় (বর্তমান: ৳{new_bal:.0f})।")
+        return
+    bot.reply_to(message, f"✅ ইউজার <code>{uid}</code> থেকে ৳{amt:.0f} কাটা হয়েছে। অবশিষ্ট: ৳{new_bal:.0f}")
+
+
+@bot.message_handler(commands=["approve"])
+def cmd_manual_approve(message: types.Message) -> None:
+    if message.from_user.id not in ADMIN_IDS:
+        return
+    parts = message.text.split()
+    if len(parts) != 4:
+        bot.reply_to(message, "ব্যবহার: <code>/approve email@gmail.com DAYS DAILY_LIMIT</code>")
+        return
+    email = parts[1].strip().lower()
+    try:
+        days = int(parts[2])
+        daily = int(parts[3])
+    except ValueError:
+        bot.reply_to(message, "❌ DAYS এবং DAILY_LIMIT সংখ্যায় দিন।")
+        return
+
+    ok, msg_text, exp_iso = approve_tool3_in_firebase(email, email.split("@")[0], days, daily, 0)
+    if ok:
+        bot.reply_to(
+            message,
+            f"✅ <b>ম্যানুয়াল অ্যাপ্রুভ সফল!</b>\n📧 <code>{email}</code>\n⏳ মেয়াদ: {days} দিন\n📊 ডেইলি: {daily}\n🕒 Expire: {format_bd_time(exp_iso)}",
+        )
+    else:
+        bot.reply_to(message, f"❌ ব্যর্থ: {msg_text}")
+
+
+@bot.message_handler(commands=["broadcast"])
+def cmd_broadcast(message: types.Message) -> None:
+    if message.from_user.id not in ADMIN_IDS:
+        return
+    text = message.text.replace("/broadcast", "", 1).strip()
+    if not text:
+        bot.reply_to(message, "ব্যবহার: <code>/broadcast আপনার মেসেজ</code>")
+        return
+    with db_lock:
+        conn = get_conn()
+        try:
+            users = conn.execute("SELECT user_id FROM users").fetchall()
+        finally:
+            conn.close()
+
+    sent = 0
+    for row in users:
+        try:
+            bot.send_message(row["user_id"], f"📢 <b>নোটিশ:</b>\n\n{text}")
+            sent += 1
+        except Exception:
+            pass
+    bot.reply_to(message, f"✅ {sent} জন ইউজারের কাছে মেসেজ পাঠানো হয়েছে।")
+
+
+# =========================================================
+# ৮. অ্যাডমিন প্যানেল ফাংশন ও কলব্যাক
+# =========================================================
+def show_admin_panel(admin_id: int) -> None:
+    with db_lock:
+        conn = get_conn()
+        try:
+            total_users = conn.execute("SELECT COUNT(*) FROM users").fetchone()[0]
+            pending_cnt = conn.execute("SELECT COUNT(*) FROM deposits WHERE status='pending'").fetchone()[0]
+            total_orders = conn.execute("SELECT COUNT(*) FROM orders").fetchone()[0]
+            total_sales = conn.execute("SELECT COALESCE(SUM(price),0) FROM orders").fetchone()[0]
+        finally:
+            conn.close()
+
+    text = (
+        "👑 <b>অ্যাডমিন প্যানেল</b>\n"
+        "━━━━━━━━━━━━━━━━━━━━━━\n"
+        f"👥 মোট ইউজার: <b>{total_users}</b>\n"
+        f"⏳ পেন্ডিং ডিপোজিট: <b>{pending_cnt}</b>\n"
+        f"📦 মোট অর্ডার: <b>{total_orders}</b>\n"
+        f"💰 মোট বিক্রি: <b>৳{total_sales:.0f}</b>\n\n"
+        "🛠 <b>দ্রুত কমান্ড:</b>\n"
+        "• <code>/addbal USER_ID AMOUNT</code>\n"
+        "• <code>/cutbal USER_ID AMOUNT</code>\n"
+        "• <code>/approve email DAYS DAILY</code>\n"
+        "• <code>/broadcast মেসেজ</code>"
+    )
+    bot.send_message(admin_id, text, reply_markup=admin_menu_kb())
+
+
+def send_pending_deposits(admin_id: int) -> None:
+    with db_lock:
+        conn = get_conn()
+        try:
+            rows = conn.execute(
+                """
+                SELECT d.*, u.username, u.full_name
+                FROM deposits d
+                LEFT JOIN users u ON d.user_id = u.user_id
+                WHERE d.status = 'pending'
+                ORDER BY d.id ASC
+                LIMIT 10
+                """
+            ).fetchall()
+        finally:
+            conn.close()
+
+    if not rows:
+        bot.send_message(admin_id, "✅ কোনো পেন্ডিং ডিপোজিট নেই।", reply_markup=admin_menu_kb())
+        return
+
+    for d in rows:
+        uname = f"@{d['username']}" if d["username"] else "No username"
+        txt = (
+            f"🔔 <b>পেন্ডিং ডিপোজিট #{d['id']}</b>\n"
+            f"👤 ইউজার: <b>{d['full_name']}</b> ({uname})\n"
+            f"🆔 ID: <code>{d['user_id']}</code>\n"
+            f"💵 পরিমাণ: <b>৳{d['amount']:.0f}</b>\n"
+            f"🧾 TrxID: <code>{d['trx_id']}</code>\n"
+            f"🕒 সময়: {d['created_at']}"
+        )
+        bot.send_message(admin_id, txt, reply_markup=admin_deposit_inline_kb(d["id"]))
+
+
+@bot.callback_query_handler(func=lambda c: c.data.startswith(("adm_app:", "adm_rej:")))
+def cb_admin_deposit(call: types.CallbackQuery) -> None:
+    if call.from_user.id not in ADMIN_IDS:
+        bot.answer_callback_query(call.id, "⛔ অনুমতি নেই!", show_alert=True)
+        return
+
+    action, dep_id_str = call.data.split(":", 1)
+    dep_id = int(dep_id_str)
+
+    if action == "adm_app":
+        ok, msg_text, dep = approve_deposit_db(dep_id, call.from_user.id)
+        if not ok:
+            bot.answer_callback_query(call.id, msg_text, show_alert=True)
+            return
+
+        user_row = get_user(dep["user_id"])
+        new_bal = float(user_row["balance"]) if user_row else dep["amount"]
+        bot.answer_callback_query(call.id, "✅ ডিপোজিট অ্যাপ্রুভ হয়েছে!")
+        try:
+            bot.edit_message_text(
+                f"✅ <b>অ্যাপ্রুভড ডিপোজিট #{dep_id}</b>\n"
+                f"🆔 ইউজার: <code>{dep['user_id']}</code>\n"
+                f"💵 পরিমাণ: <b>৳{dep['amount']:.0f}</b>\n"
+                f"🧾 TrxID: <code>{dep['trx_id']}</code>\n"
+                f"👮 অ্যাপ্রুভ করেছেন: <code>{call.from_user.id}</code>",
+                call.message.chat.id,
+                call.message.message_id,
+            )
+        except Exception:
+            pass
+
+        try:
+            bot.send_message(
+                dep["user_id"],
+                f"🎉 <b>আপনার ডিপোজিট অ্যাপ্রুভ হয়েছে!</b>\n\n"
+                f"💵 যোগ হয়েছে: <b>৳{dep['amount']:.0f}</b>\n"
+                f"🧾 TrxID: <code>{dep['trx_id']}</code>\n"
+                f"💳 বর্তমান ব্যালেন্স: <b>৳{new_bal:.0f}</b>\n\n"
+                "এখন <b>📦 প্যাকেজ কিনুন</b> বাটনে ক্লিক করে প্যাকেজ কিনতে পারবেন ✅",
+                reply_markup=main_menu_kb(dep["user_id"] in ADMIN_IDS),
+            )
+        except Exception:
+            pass
+
+    else:
+        ok, msg_text, dep = reject_deposit_db(dep_id, call.from_user.id)
+        if not ok:
+            bot.answer_callback_query(call.id, msg_text, show_alert=True)
+            return
+        bot.answer_callback_query(call.id, "❌ ডিপোজিট রিজেক্ট করা হয়েছে।")
+        try:
+            bot.edit_message_text(
+                f"❌ <b>রিজেক্টেড ডিপোজিট #{dep_id}</b>\n"
+                f"🆔 ইউজার: <code>{dep['user_id']}</code>\n"
+                f"💵 পরিমাণ: <b>৳{dep['amount']:.0f}</b>\n"
+                f"🧾 TrxID: <code>{dep['trx_id']}</code>\n"
+                f"👮 রিজেক্ট করেছেন: <code>{call.from_user.id}</code>",
+                call.message.chat.id,
+                call.message.message_id,
+            )
+        except Exception:
+            pass
+
+        try:
+            bot.send_message(
+                dep["user_id"],
+                f"❌ <b>আপনার ডিপোজিট (#{dep_id}) রিজেক্ট করা হয়েছে।</b>\n"
+                f"🧾 TrxID: <code>{dep['trx_id']}</code>\n"
+                f"সঠিক TrxID দিয়ে আবার চেষ্টা করুন অথবা অ্যাডমিনের সাথে যোগাযোগ করুন: {SUPPORT_USERNAME}",
+                reply_markup=main_menu_kb(dep["user_id"] in ADMIN_IDS),
+            )
+        except Exception:
+            pass
+
+
+# =========================================================
+# ৯. সব ReplyKeyboard বাটন ও ধাপ হ্যান্ডলার
+# =========================================================
+@bot.message_handler(content_types=["text"])
+def handle_all_text(message: types.Message) -> None:
+    ensure_user(message.from_user)
+    uid = message.from_user.id
+    text = (message.text or "").strip()
+    is_adm = uid in ADMIN_IDS
+    u = get_user(uid)
+    bal = float(u["balance"]) if u else 0.0
+
+    if text in (BTN_BACK_MAIN, BTN_CANCEL):
+        clear_state(uid)
+        send_main_menu(uid, message.from_user.first_name or "User", bal)
+        return
+
+    if text == BTN_DEPOSIT:
+        clear_state(uid)
+        set_state(uid, step="wait_deposit_amount")
+        msg = (
+            "💰 <b>বিকাশ (bKash) ডিপোজিট</b>\n"
+            "━━━━━━━━━━━━━━━━━━━━━━\n"
+            f"📱 বিকাশ পার্সোনাল নম্বর: <code>{BKASH_NUMBER}</code>\n"
+            "📌 মাধ্যম: <b>Send Money (সেন্ড মানি)</b>\n\n"
+            "১️⃣ প্রথমে উপরের নম্বরে টাকা সেন্ড মানি করুন।\n"
+            "২️⃣ নিচের বাটন থেকে কত টাকা পাঠিয়েছেন সিলেক্ট করুন (অথবা সংখ্যায় লিখুন, যেমন: <code>70</code> বা <code>100</code>):"
+        )
+        bot.send_message(uid, msg, reply_markup=deposit_amount_kb())
+        return
+
+    if text == BTN_PACKAGES:
+        clear_state(uid)
+        bot.send_message(uid, packages_overview_text(bal), reply_markup=packages_reply_kb())
+        return
+
+    if text == BTN_PROFILE:
+        clear_state(uid)
+        last_email = (u["last_email"] or "") if u else ""
+        status_block = ""
+        if last_email:
+            fb = fetch_firebase_status(last_email)
+            if fb:
+                active_txt = "🟢 Active" if fb["active"] else "🔴 Inactive / Expired"
+                status_block = (
+                    f"\n\n🔥 <b>META AI ULTRA PRO MAX স্ট্যাটাস:</b>\n"
+                    f"📧 ইমেইল: <code>{last_email}</code>\n"
+                    f"⚡ অবস্থা: <b>{active_txt}</b>\n"
+                    f"📊 আজকের ব্যবহার: <b>{fb['daily_used']} / {fb['daily_limit']}</b>\n"
+                    f"📈 মোট তৈরি: <b>{fb['accounts_used']} টি</b>\n"
+                    f"⏳ এক্সপায়ার: <b>{format_bd_time(fb['expires_at'])}</b>"
+                )
+            else:
+                status_block = f"\n\n📧 সর্বশেষ ইমেইল: <code>{last_email}</code> (Firebase-এ অ্যাক্টিভ তথ্য পাওয়া যায়নি)"
+
+        bot.send_message(
+            uid,
+            f"👤 <b>আমার প্রোফাইল</b>\n"
+            f"━━━━━━━━━━━━━━━━━━━━━━\n"
+            f"🆔 User ID: <code>{uid}</code>\n"
+            f"💳 ব্যালেন্স: <b>৳{bal:.0f}</b>"
+            f"{status_block}",
+            reply_markup=main_menu_kb(is_adm),
+        )
+        return
+
+    if text == BTN_HELP:
+        clear_state(uid)
+        bot.send_message(
+            uid,
+            "📋 <b>ব্যবহারের নিয়মাবলী ও সাপোর্ট</b>\n"
+            "━━━━━━━━━━━━━━━━━━━━━━\n"
+            f"১. <b>{BTN_DEPOSIT}</b> বাটনে ক্লিক করে বিকাশ (<code>{BKASH_NUMBER}</code>) এ টাকা সেন্ড মানি করে TrxID দিন।\n"
+            "২. অ্যাডমিন অ্যাপ্রুভ করলে সাথে সাথে ব্যালেন্স যোগ হবে।\n"
+            f"৩. <b>{BTN_PACKAGES}</b> থেকে প্যাক ১ (৳70) বা প্যাক ২ (৳100) সিলেক্ট করে আপনার অ্যাপের Gmail দিন।\n"
+            "৪. Gmail দেয়ার সাথে সাথে রিয়েল-টাইম অটো অ্যাপ্রুভ হয়ে যাবে এবং অ্যাপে লগইন করতে পারবেন।\n"
+            "৫. মেয়াদ শেষ হলে অটোমেটিক এক্সপায়ার হয়ে যাবে।\n\n"
+            f"👨‍💻 যেকোনো সমস্যায় যোগাযোগ: {SUPPORT_USERNAME}",
+            reply_markup=main_menu_kb(is_adm),
+        )
+        return
+
+    if is_adm and text == BTN_ADMIN_PANEL:
+        clear_state(uid)
+        show_admin_panel(uid)
+        return
+
+    if is_adm and text == BTN_ADMIN_PENDING:
+        send_pending_deposits(uid)
+        return
+
+    if is_adm and text == BTN_ADMIN_STATS:
+        show_admin_panel(uid)
+        return
+
+    if text in PKG_BY_BUTTON:
+        pkg_key, pkg = PKG_BY_BUTTON[text]
+        price = float(pkg["price"])
+        if bal < price:
+            need = price - bal
+            clear_state(uid)
+            bot.send_message(
+                uid,
+                f"⚠️ <b>পর্যাপ্ত ব্যালেন্স নেই!</b>\n\n"
+                f"📦 প্যাকেজ: <b>{pkg['name']}</b>\n"
+                f"💰 দাম: <b>৳{price:.0f}</b>\n"
+                f"💳 আপনার ব্যালেন্স: <b>৳{bal:.0f}</b>\n"
+                f"❗ আরও প্রয়োজন: <b>৳{need:.0f}</b>\n\n"
+                "দয়া করে আগে ডিপোজিট করুন 👇",
+                reply_markup=insufficient_bal_kb(),
+            )
+            return
+
+        set_state(uid, step="wait_pkg_email", temp_pkg=pkg_key)
+        last_email_hint = f"\n💡 আপনার আগের ইমেইল: <code>{u['last_email']}</code>" if (u and u["last_email"]) else ""
+        bot.send_message(
+            uid,
+            f"📧 <b>প্যাকেজ: {pkg['name']} (৳{price:.0f})</b>\n"
+            "━━━━━━━━━━━━━━━━━━━━━━\n"
+            "এখন আপনি যে <b>Gmail / Email</b> দিয়ে <b>SMART EARNING Z</b> অ্যাপে "
+            "<b>META AI ULTRA PRO MAX</b> চালাতে চান, সেই ইমেইলটি লিখে পাঠান:\n"
+            f"(যেমন: <code>example@gmail.com</code>){last_email_hint}",
+            reply_markup=cancel_kb(),
+        )
+        return
+
+    st = get_state(uid)
+    step = st["step"]
+
+    if step == "wait_deposit_amount":
+        amount = QUICK_DEPOSIT_AMOUNTS.get(text)
+        if amount is None:
+            try:
+                amount = float(text)
+            except ValueError:
+                bot.send_message(
+                    uid,
+                    "❌ সঠিক টাকার পরিমাণ সিলেক্ট করুন অথবা সংখ্যায় লিখুন (যেমন: <code>70</code> বা <code>100</code>):",
+                    reply_markup=deposit_amount_kb(),
+                )
+                return
+
+        if amount < 10 or amount > 50000:
+            bot.send_message(uid, "❌ সর্বনিম্ন ৳১০ থেকে সর্বোচ্চ ৳৫০,০০০ ডিপোজিট করা যাবে।", reply_markup=deposit_amount_kb())
+            return
+
+        set_state(uid, step="wait_deposit_trx", temp_amount=amount)
+        bot.send_message(
+            uid,
+            f"💵 ডিপোজিটের পরিমাণ: <b>৳{amount:.0f}</b>\n"
+            f"📱 বিকাশ পার্সোনাল: <code>{BKASH_NUMBER}</code>\n\n"
+            "এখন বিকাশ থেকে টাকা পাঠানোর পর পাওয়া <b>Transaction ID (TrxID)</b> টি লিখে পাঠান:\n"
+            "(যেমন: <code>BK87X92M1P</code>)",
+            reply_markup=cancel_kb(),
+        )
+        return
+
+    if step == "wait_deposit_trx":
+        trx_id = text.upper()
+        if not TRX_REGEX.match(trx_id):
+            bot.send_message(
+                uid,
+                "❌ TrxID ফরম্যাট সঠিক নয়! সাধারণত ৬-২০ অক্ষরের ইংরেজি অক্ষর ও সংখ্যা হয়। আবার দিন:",
+                reply_markup=cancel_kb(),
+            )
+            return
+
+        if is_trx_used(trx_id):
+            bot.send_message(
+                uid,
+                "⚠️ এই <b>TrxID</b> টি আগেই ব্যবহার করা হয়েছে বা পেন্ডিং আছে! অনুগ্রহ করে নতুন TrxID দিন:",
+                reply_markup=cancel_kb(),
+            )
+            return
+
+        amount = float(st["temp_amount"])
+        dep_id = create_deposit(uid, amount, trx_id)
+        clear_state(uid)
+
+        bot.send_message(
+            uid,
+            f"✅ <b>ডিপোজিট রিকোয়েস্ট জমা হয়েছে!</b>\n"
+            f"━━━━━━━━━━━━━━━━━━━━━━\n"
+            f"🆔 রিকোয়েস্ট নং: <b>#{dep_id}</b>\n"
+            f"💵 পরিমাণ: <b>৳{amount:.0f}</b>\n"
+            f"🧾 TrxID: <code>{trx_id}</code>\n\n"
+            "⏳ অ্যাডমিন চেক করে অ্যাপ্রুভ করলেই আপনার ব্যালেন্স যোগ হয়ে যাবে।",
+            reply_markup=main_menu_kb(is_adm),
+        )
+
+        uname = f"@{message.from_user.username}" if message.from_user.username else "No username"
+        full_name = " ".join(filter(None, [message.from_user.first_name, message.from_user.last_name])).strip() or "User"
+        for adm_id in ADMIN_IDS:
+            try:
+                bot.send_message(
+                    adm_id,
+                    f"🔔 <b>নতুন বিকাশ ডিপোজিট #{dep_id}</b>\n"
+                    f"━━━━━━━━━━━━━━━━━━━━━━\n"
+                    f"👤 ইউজার: <b>{full_name}</b> ({uname})\n"
+                    f"🆔 User ID: <code>{uid}</code>\n"
+                    f"💵 পরিমাণ: <b>৳{amount:.0f}</b>\n"
+                    f"🧾 TrxID: <code>{trx_id}</code>",
+                    reply_markup=admin_deposit_inline_kb(dep_id),
+                )
+            except Exception as ex:
+                logger.warning("Failed to notify admin %s: %s", adm_id, ex)
+        return
+
+    if step == "wait_pkg_email":
+        clean_email = text.lower()
+        if not EMAIL_REGEX.match(clean_email):
+            bot.send_message(
+                uid,
+                "❌ ইমেইলটি সঠিক নয়! দয়া করে সঠিক Gmail ঠিকানা লিখুন (যেমন: <code>name@gmail.com</code>):",
+                reply_markup=cancel_kb(),
+            )
+            return
+
+        pkg_key = st["temp_pkg"]
+        pkg = PACKAGES.get(pkg_key)
+        if not pkg:
+            clear_state(uid)
+            bot.send_message(uid, "⚠️ সেশন শেষ হয়ে গেছে। আবার প্যাকেজ সিলেক্ট করুন।", reply_markup=packages_reply_kb())
+            return
+
+        set_state(uid, step="confirm_pkg_buy", temp_pkg=pkg_key, temp_email=clean_email)
+        bot.send_message(
+            uid,
+            f"🛒 <b>অর্ডার কনফার্মেশন</b>\n"
+            f"━━━━━━━━━━━━━━━━━━━━━━\n"
+            f"📦 প্যাকেজ: <b>{pkg['name']}</b>\n"
+            f"📧 অ্যাপ ইমেইল: <code>{clean_email}</code>\n"
+            f"⏳ মেয়াদ: <b>{pkg['days']} দিন</b> (অটো এক্সপায়ার)\n"
+            f"📊 ডেইলি লিমিট: <b>{pkg['daily_limit']} টি/দিন</b>\n"
+            f"💰 মূল্য: <b>৳{pkg['price']}</b>\n\n"
+            f"নিশ্চিত করতে নিচের <b>{BTN_CONFIRM_BUY}</b> বাটনে চাপুন 👇",
+            reply_markup=confirm_buy_kb(),
+        )
+        return
+
+    if step == "confirm_pkg_buy":
+        if text != BTN_CONFIRM_BUY:
+            bot.send_message(
+                uid,
+                f"অনুগ্রহ করে <b>{BTN_CONFIRM_BUY}</b> অথবা <b>{BTN_CANCEL}</b> বাটনে চাপুন।",
+                reply_markup=confirm_buy_kb(),
+            )
+            return
+
+        pkg_key = st["temp_pkg"]
+        clean_email = st["temp_email"]
+        pkg = PACKAGES.get(pkg_key)
+        clear_state(uid)
+
+        if not pkg or not EMAIL_REGEX.match(clean_email):
+            bot.send_message(uid, "⚠️ তথ্য সঠিক নয়। আবার চেষ্টা করুন।", reply_markup=main_menu_kb(is_adm))
+            return
+
+        price = float(pkg["price"])
+        ok_bal, new_bal = deduct_balance_atomic(uid, price)
+        if not ok_bal:
+            bot.send_message(
+                uid,
+                f"⚠️ আপনার ব্যালেন্স কম আছে (বর্তমান: <b>৳{new_bal:.0f}</b>)। দয়া করে ডিপোজিট করুন।",
+                reply_markup=insufficient_bal_kb(),
+            )
+            return
+
+        wait_msg = bot.send_message(uid, "⏳ রিয়েল-টাইম সার্ভার অ্যাপ্রুভ হচ্ছে, অপেক্ষা করুন...")
+        full_name = " ".join(filter(None, [message.from_user.first_name, message.from_user.last_name])).strip() or clean_email.split("@")[0]
+
+        ok_fb, fb_msg, expires_iso = approve_tool3_in_firebase(
+            email=clean_email,
+            user_name=full_name,
+            days=pkg["days"],
+            daily_limit=pkg["daily_limit"],
+            total_limit=pkg["total_limit"],
+        )
+
+        try:
+            bot.delete_message(uid, wait_msg.message_id)
+        except Exception:
+            pass
+
+        if not ok_fb:
+            refund_balance(uid, price)
+            bot.send_message(
+                uid,
+                f"❌ <b>সার্ভার অ্যাপ্রুভ করা যায়নি!</b>\n"
+                f"কারণ: {fb_msg}\n"
+                f"💳 আপনার <b>৳{price:.0f}</b> ব্যালেন্স ফেরত দেওয়া হয়েছে।\n"
+                f"সাপোর্ট: {SUPPORT_USERNAME}",
+                reply_markup=main_menu_kb(is_adm),
+            )
+            return
+
+        save_order(
+            user_id=uid,
+            pkg_key=pkg_key,
+            pkg_name=pkg["name"],
+            price=price,
+            email=clean_email,
+            days=pkg["days"],
+            daily_limit=pkg["daily_limit"],
+            expires_iso=expires_iso,
+        )
+
+        bot.send_message(
+            uid,
+            f"🎉 <b>অভিনন্দন! প্যাকেজ রিয়েল-টাইম অ্যাক্টিভ হয়েছে ✅</b>\n"
+            f"━━━━━━━━━━━━━━━━━━━━━━\n"
+            f"🔥 টুল: <b>META AI ULTRA PRO MAX</b>\n"
+            f"📦 প্যাকেজ: <b>{pkg['name']}</b>\n"
+            f"📧 অ্যাপ্রুভড ইমেইল: <code>{clean_email}</code>\n"
+            f"📊 ডেইলি লিমিট: <b>{pkg['daily_limit']} টি/দিন</b> (রাত ১২টায় আনলক)\n"
+            f"⏳ মেয়াদ শেষ (Auto Expire): <b>{format_bd_time(expires_iso)}</b>\n"
+            f"💳 অবশিষ্ট ব্যালেন্স: <b>৳{new_bal:.0f}</b>\n\n"
+            "এখন অ্যাপে গিয়ে এই ইমেইল দিয়ে ব্যবহার শুরু করুন 🚀",
+            reply_markup=main_menu_kb(is_adm),
+        )
+
+        for adm_id in ADMIN_IDS:
+            try:
+                bot.send_message(
+                    adm_id,
+                    f"🛒 <b>নতুন প্যাকেজ বিক্রি হয়েছে!</b>\n"
+                    f"👤 ইউজার: <code>{uid}</code>\n"
+                    f"📦 প্যাক: <b>{pkg['name']}</b> (৳{price:.0f})\n"
+                    f"📧 ইমেইল: <code>{clean_email}</code>\n"
+                    f"⏳ Expire: {format_bd_time(expires_iso)}",
+                )
+            except Exception:
+                pass
+        return
+
+    send_main_menu(uid, message.from_user.first_name or "User", bal)
+
+
+if __name__ == "__main__":
+    init_db()
+    logger.info("SMART EARNING Z Telegram Bot started...")
+    bot.infinity_polling(timeout=30, long_polling_timeout=30, skip_pending=True)
+# === END OF CODE ===

@@ -1,0 +1,32 @@
+{
+  "manifest_version": 3,
+  "name": "Meta Multi-Email Auto Login & 2FA Setup",
+  "version": "5.0",
+  "description": "Auto process email list with password and 2FA setup",
+  "permissions": [
+    "activeTab", 
+    "scripting", 
+    "storage", 
+    "tabs",
+    "cookies",
+    "browsingData"
+  ],
+  "host_permissions": ["<all_urls>"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*.meta.com/*",
+        "*://*.facebook.com/*",
+        "*://*.meta.ai/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_end"
+    }
+  ]
+}

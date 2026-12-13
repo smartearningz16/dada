@@ -1,0 +1,501 @@
+{
+  "entities": {
+    "AdminControlConfig": {
+      "title": "AdminControlConfig",
+      "description": "Global application availability and per-item workspace feature toggles managed by verified administrators.",
+      "type": "object",
+      "properties": {
+        "appEnabled": {
+          "type": "boolean",
+          "description": "Whether the entire application is enabled."
+        },
+        "appOffTitle": {
+          "type": "string",
+          "description": "Title shown on the lock screen when appEnabled is false (max 120 chars)."
+        },
+        "appOffMessage": {
+          "type": "string",
+          "description": "Message shown when appEnabled is false (max 500 chars)."
+        },
+        "allWorksEnabled": {
+          "type": "boolean",
+          "description": "Master switch for all workspace modules."
+        },
+        "workFacebookEnabled": {
+          "type": "boolean",
+          "description": "Whether Work Facebook hub is enabled."
+        },
+        "workFbOldEnabled": {
+          "type": "boolean",
+          "description": "Whether 1. Old Facebook is enabled."
+        },
+        "workFbNewEnabled": {
+          "type": "boolean",
+          "description": "Whether 2. New Facebook is enabled."
+        },
+        "workMetaEnabled": {
+          "type": "boolean",
+          "description": "Whether 1. Meta Work is enabled."
+        },
+        "workInstagramEnabled": {
+          "type": "boolean",
+          "description": "Whether 2. Meta To Ig is enabled."
+        },
+        "workMetaAiEnabled": {
+          "type": "boolean",
+          "description": "Whether 3. Meta Ai is enabled."
+        },
+        "workMetaCreatorEnabled": {
+          "type": "boolean",
+          "description": "Whether 4. Meta Creator is enabled."
+        },
+        "workMetaAiPaidEnabled": {
+          "type": "boolean",
+          "description": "Whether 5. Meta Ai Paid is enabled."
+        },
+        "workMetaCreateX68Enabled": {
+          "type": "boolean",
+          "description": "Whether 9. META CREATE X68 is enabled."
+        },
+        "workHorizonMeta10Enabled": {
+          "type": "boolean",
+          "description": "Whether 3. HORIZON PRO SUITE is enabled."
+        },
+        "workOffMessage": {
+          "type": "string",
+          "description": "Message shown when a workspace module is paused (max 500 chars)."
+        },
+        "minAppVersion": {
+          "type": "string",
+          "description": "Minimum supported app version (e.g. 1.0, 1.1, 1.2). Older versions are locked with update prompt."
+        },
+        "updateMessage": {
+          "type": "string",
+          "description": "Message displayed to users when an app update is required (max 500 chars)."
+        },
+        "updateUrl": {
+          "type": "string",
+          "description": "HTTP/HTTPS APK download link opened by the update button (max 500 chars)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update (clients must write FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "appEnabled",
+        "appOffTitle",
+        "appOffMessage",
+        "allWorksEnabled",
+        "workFacebookEnabled",
+        "workFbOldEnabled",
+        "workFbNewEnabled",
+        "workMetaEnabled",
+        "workInstagramEnabled",
+        "workMetaAiEnabled",
+        "workMetaCreatorEnabled",
+        "workMetaAiPaidEnabled",
+        "workOffMessage",
+        "updatedAt"
+      ]
+    },
+    "AdminNotice": {
+      "title": "AdminNotice",
+      "description": "Active broadcast notification dispatched once per device by noticeId.",
+      "type": "object",
+      "properties": {
+        "noticeId": {
+          "type": "string",
+          "description": "Unique identifier for deduplicating device notifications (max 128 chars)."
+        },
+        "title": {
+          "type": "string",
+          "description": "Notification title (max 150 chars)."
+        },
+        "body": {
+          "type": "string",
+          "description": "Notification message body (max 1000 chars)."
+        },
+        "link": {
+          "type": "string",
+          "description": "Optional HTTP/HTTPS deep link opened when tapping the notice (max 500 chars)."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether the notice is currently active."
+        },
+        "sentAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of dispatch (clients must write FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "noticeId",
+        "title",
+        "body",
+        "link",
+        "active",
+        "sentAt"
+      ]
+    },
+    "HorizonRemoteConfig": {
+      "title": "HorizonRemoteConfig",
+      "description": "Remote JSON configuration for META AI ULTRA PRO MAX uploaded by Admin.",
+      "type": "object",
+      "properties": {
+        "configJson": {
+          "type": "string",
+          "description": "Serialized JSON string containing muse, meta, mail, workers, and names sections."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last config upload."
+        }
+      },
+      "required": [
+        "configJson",
+        "updatedAt"
+      ]
+    },
+    "AdminEntry": {
+      "title": "AdminEntry",
+      "description": "Registry of administrator UIDs granted admin privileges in security rules.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "description": "Verified administrator Google email."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"],
+          "description": "Administrator role marker."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin entry was created."
+        }
+      },
+      "required": ["email", "role", "createdAt"]
+    },
+    "UserSession": {
+      "title": "UserSession",
+      "description": "Authenticated user device presence record scoped strictly to user UID and admin.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Authenticated Firebase user UID."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User account display name (max 100 chars)."
+        },
+        "email": {
+          "type": "string",
+          "description": "User account email (PII, readable only by owner or admin)."
+        },
+        "appVersion": {
+          "type": "string",
+          "description": "Installed app version string (max 32 chars)."
+        },
+        "deviceId": {
+          "type": "string",
+          "description": "Deterministic per-user device identifier (max 64 chars)."
+        },
+        "boundDeviceId": {
+          "type": "string",
+          "description": "Immutable first-login device identifier locking this Gmail to a single phone."
+        },
+        "deviceModel": {
+          "type": "string",
+          "description": "Manufacturer and model label of the user's phone (max 100 chars)."
+        },
+        "banned": {
+          "type": "boolean",
+          "description": "Global account ban flag triggered automatically if a second device tries to sign in."
+        },
+        "banReason": {
+          "type": "string",
+          "description": "Reason displayed on the banned screen across all devices (max 350 chars)."
+        },
+        "bannedDeviceId": {
+          "type": "string",
+          "description": "Identifier of the second device that triggered the auto-ban (max 64 chars)."
+        },
+        "bannedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the account was banned."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable first sign-in timestamp."
+        },
+        "lastSeenAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Most recent active session server timestamp."
+        }
+      },
+      "required": ["uid", "displayName", "appVersion", "createdAt", "lastSeenAt"]
+    },
+    "AiDailyQuota": {
+      "title": "AiDailyQuota",
+      "description": "Tracks daily Gemini AI message usage per user, resetting cleanly at midnight local dateKey (YYYY-MM-DD).",
+      "type": "object",
+      "properties": {
+        "dateKey": {
+          "type": "string",
+          "description": "Local calendar date key in YYYY-MM-DD format."
+        },
+        "count": {
+          "type": "integer",
+          "description": "Number of Gemini messages sent on dateKey (0 to 30)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest message increment."
+        }
+      },
+      "required": ["dateKey", "count", "updatedAt"]
+    },
+    "MetaIgDeviceAccess": {
+      "title": "MetaIgDeviceAccess",
+      "description": "Legacy device approval document preserved for backwards compatibility.",
+      "type": "object",
+      "properties": {
+        "deviceId": { "type": "string" },
+        "userName": { "type": "string" },
+        "autoMailLimit": { "type": "integer" },
+        "autoMailUsed": { "type": "integer" },
+        "durationHours": { "type": "integer" },
+        "approvedAt": { "type": "string", "format": "date-time" },
+        "expiresAt": { "type": "string", "format": "date-time" },
+        "active": { "type": "boolean" }
+      },
+      "required": [
+        "deviceId",
+        "userName",
+        "autoMailLimit",
+        "autoMailUsed",
+        "durationHours",
+        "approvedAt",
+        "expiresAt",
+        "active"
+      ]
+    },
+    "MetaAiPaidApproval": {
+      "title": "MetaAiPaidApproval",
+      "description": "Email-keyed approval and successful-account quota for 5. Meta Ai Paid.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "description": "Normalized lowercase user signup email (matches document ID)."
+        },
+        "userName": {
+          "type": "string",
+          "description": "Label/name assigned by admin (1 to 80 chars)."
+        },
+        "durationValue": {
+          "type": "integer",
+          "description": "Numeric duration amount (0 for lifetime)."
+        },
+        "durationUnit": {
+          "type": "string",
+          "enum": ["MIN", "HOUR", "DAY", "LIFETIME"],
+          "description": "Approval duration unit."
+        },
+        "isLifetime": {
+          "type": "boolean",
+          "description": "Whether approval never expires."
+        },
+        "accountLimit": {
+          "type": "integer",
+          "description": "Maximum fully successful accounts permitted."
+        },
+        "accountsUsed": {
+          "type": "integer",
+          "description": "Count of fully successful accounts completed so far (0 to accountLimit)."
+        },
+        "approvedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin approved or renewed this email."
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Expiration timestamp when isLifetime is false."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether this email approval is active."
+        }
+      },
+      "required": [
+        "email",
+        "userName",
+        "durationValue",
+        "durationUnit",
+        "isLifetime",
+        "accountLimit",
+        "accountsUsed",
+        "approvedAt",
+        "expiresAt",
+        "active"
+      ]
+    },
+    "MetaPaidTrial": {
+      "title": "MetaPaidTrial",
+      "description": "One-time 30-account free trial tracking per verified Gmail for 5. Meta Ai Paid, persisted in Firestore so uninstalling/reinstalling cannot reset it.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "description": "Normalized lowercase user signup email (matches document ID)."
+        },
+        "trialLimit": {
+          "type": "integer",
+          "description": "Fixed one-time free trial allowance (30 successful accounts)."
+        },
+        "trialUsed": {
+          "type": "integer",
+          "description": "Strictly monotonic count of successful trial accounts completed (0 to 30)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server timestamp when trial record was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest trial account completion."
+        }
+      },
+      "required": [
+        "email",
+        "trialLimit",
+        "trialUsed",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "NumberMetaV165Approval": {
+      "title": "NumberMetaV165Approval",
+      "description": "Email-keyed approval and successful-account quota for 6. NUMBER META V165.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "description": "Normalized lowercase user signup email (matches document ID)."
+        },
+        "userName": {
+          "type": "string",
+          "description": "Label/name assigned by admin (1 to 80 chars)."
+        },
+        "durationValue": {
+          "type": "integer",
+          "description": "Numeric duration amount (0 for lifetime)."
+        },
+        "durationUnit": {
+          "type": "string",
+          "enum": ["MIN", "HOUR", "DAY", "LIFETIME"],
+          "description": "Approval duration unit."
+        },
+        "isLifetime": {
+          "type": "boolean",
+          "description": "Whether approval never expires."
+        },
+        "accountLimit": {
+          "type": "integer",
+          "description": "Maximum fully successful accounts permitted."
+        },
+        "accountsUsed": {
+          "type": "integer",
+          "description": "Count of fully successful accounts completed so far (0 to accountLimit)."
+        },
+        "approvedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin approved or renewed this email."
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Expiration timestamp when isLifetime is false."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether this email approval is active."
+        }
+      },
+      "required": [
+        "email",
+        "userName",
+        "durationValue",
+        "durationUnit",
+        "isLifetime",
+        "accountLimit",
+        "accountsUsed",
+        "approvedAt",
+        "expiresAt",
+        "active"
+      ]
+    }
+  },
+  "firestore": {
+    "/app_config/control": {
+      "schema": { "$ref": "#/entities/AdminControlConfig" },
+      "description": "Live application and per-item workspace switches."
+    },
+    "/app_config/notice": {
+      "schema": { "$ref": "#/entities/AdminNotice" },
+      "description": "Live broadcast notification payload."
+    },
+    "/app_config/horizon_config": {
+      "schema": { "$ref": "#/entities/HorizonRemoteConfig" },
+      "description": "Live remote JSON config uploaded from Admin Panel for Meta APK."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminEntry" },
+      "description": "Additional administrator access entries."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserSession" },
+      "description": "Authenticated app user records."
+    },
+    "/users/{userId}/ai_quota/{dateKey}": {
+      "schema": { "$ref": "#/entities/AiDailyQuota" },
+      "description": "Daily Gemini AI 30-message limit tracking per user."
+    },
+    "/meta_ig_access/{deviceId}": {
+      "schema": { "$ref": "#/entities/MetaIgDeviceAccess" },
+      "description": "Legacy device approval collection."
+    },
+    "/meta_paid_approvals/{email}": {
+      "schema": { "$ref": "#/entities/MetaAiPaidApproval" },
+      "description": "Per-email Lifetime approval for 2. META & IG."
+    },
+    "/horizon_suite_approvals/{email}": {
+      "schema": { "$ref": "#/entities/MetaAiPaidApproval" },
+      "description": "Independent per-email Lifetime approval ONLY for 3. HORIZON PRO SUITE."
+    },
+    "/meta_paid_trials/{email}": {
+      "schema": { "$ref": "#/entities/MetaPaidTrial" },
+      "description": "One-time 30-account free trial tracking per verified Gmail for 5. Meta Ai Paid."
+    },
+    "/number_meta_v165_approvals/{email}": {
+      "schema": { "$ref": "#/entities/NumberMetaV165Approval" },
+      "description": "Per-email approval, duration (min/hr/day/lifetime), stop/start active toggle, delete, and successful-account quota for 6. NUMBER META V165."
+    }
+  }
+}

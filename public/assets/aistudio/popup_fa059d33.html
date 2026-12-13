@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; }
+
+    body {
+      width: 380px;
+      background: #0a0e1a;
+      color: #e2e8f0;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Animated gradient background */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(circle at 20% 10%, rgba(220, 39, 67, 0.18) 0%, transparent 45%),
+        radial-gradient(circle at 85% 25%, rgba(188, 24, 136, 0.15) 0%, transparent 45%),
+        radial-gradient(circle at 50% 95%, rgba(240, 148, 51, 0.12) 0%, transparent 50%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .header, .body, .footer { position: relative; z-index: 1; }
+
+    /* ============ HEADER ============ */
+    .header {
+      background: linear-gradient(135deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);
+      padding: 20px 18px 18px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .header::before {
+      content: '';
+      position: absolute;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      background: linear-gradient(45deg, transparent 30%, rgba(255,255,255,0.15) 50%, transparent 70%);
+      animation: shine 4s infinite;
+    }
+
+    @keyframes shine {
+      0% { transform: translateX(-100%) translateY(-100%) rotate(45deg); }
+      100% { transform: translateX(100%) translateY(100%) rotate(45deg); }
+    }
+
+    .header h1 {
+      font-size: 18px;
+      font-weight: 900;
+      letter-spacing: 2px;
+      text-shadow: 0 2px 8px rgba(0,0,0,0.3);
+      position: relative;
+      z-index: 2;
+    }
+
+    .header p {
+      font-size: 10px;
+      opacity: 0.95;
+      margin-top: 5px;
+      letter-spacing: 1.5px;
+      font-weight: 600;
+      position: relative;
+      z-index: 2;
+    }
+
+    /* ============ BODY ============ */
+    .body { padding: 16px 16px 14px; }
+
+    .field-group { margin-bottom: 14px; }
+
+    .field-label {
+      font-size: 10px;
+      font-weight: 800;
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      margin-bottom: 7px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .field-label::before {
+      content: '';
+      width: 3px;
+      height: 11px;
+      background: linear-gradient(180deg, #f09433, #dc2743);
+      border-radius: 2px;
+    }
+
+    textarea, input[type="text"] {
+      width: 100%;
+      background: rgba(30, 41, 59, 0.75);
+      backdrop-filter: blur(10px);
+      border: 1.5px solid rgba(51, 65, 85, 0.8);
+      border-radius: 10px;
+      padding: 11px 13px;
+      color: #f1f5f9;
+      font-size: 12px;
+      outline: none;
+      resize: none;
+      font-family: 'Consolas', 'Monaco', monospace;
+      transition: all 0.25s ease;
+      box-shadow: inset 0 2px 6px rgba(0,0,0,0.2);
+    }
+
+    textarea::placeholder, input::placeholder { color: #64748b; }
+
+    textarea:focus, input:focus {
+      border-color: #dc2743;
+      background: rgba(30, 41, 59, 0.95);
+      box-shadow:
+        inset 0 2px 6px rgba(0,0,0,0.2),
+        0 0 0 3px rgba(220, 39, 67, 0.15),
+        0 0 20px rgba(220, 39, 67, 0.25);
+    }
+
+    textarea { height: 110px; line-height: 1.6; }
+
+    /* ============ STATS ============ */
+    .stats {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 9px 13px;
+      background: linear-gradient(135deg, rgba(30, 41, 59, 0.9), rgba(15, 23, 42, 0.9));
+      border: 1px solid rgba(51, 65, 85, 0.6);
+      border-radius: 9px;
+      margin-bottom: 12px;
+      font-size: 10px;
+      color: #94a3b8;
+      letter-spacing: 0.5px;
+      font-weight: 600;
+    }
+
+    .stats b {
+      color: #f09433;
+      font-weight: 900;
+      font-size: 12px;
+      text-shadow: 0 0 10px rgba(240, 148, 51, 0.5);
+    }
+
+    .stats > div:last-child {
+      background: linear-gradient(135deg, #dc2743, #bc1888);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      font-weight: 900;
+      font-size: 11px;
+    }
+
+    /* ============ START BUTTON ============ */
+    .start-btn {
+      width: 100%;
+      padding: 15px;
+      border: none;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #f09433 0%, #e6683c 25%, #dc2743 60%, #bc1888 100%);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 2px;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      box-shadow:
+        0 6px 20px rgba(220, 39, 67, 0.4),
+        0 2px 6px rgba(188, 24, 136, 0.3),
+        inset 0 1px 0 rgba(255,255,255,0.25);
+      transition: all 0.25s ease;
+      text-transform: uppercase;
+    }
+
+    .start-btn::before {
+      content: '';
+      position: absolute;
+      top: 0; left: -100%;
+      width: 100%; height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+      transition: left 0.5s ease;
+    }
+
+    .start-btn:hover {
+      transform: translateY(-2px);
+      box-shadow:
+        0 10px 28px rgba(220, 39, 67, 0.55),
+        0 4px 10px rgba(188, 24, 136, 0.4),
+        inset 0 1px 0 rgba(255,255,255,0.3);
+    }
+
+    .start-btn:hover::before { left: 100%; }
+
+    .start-btn:active {
+      transform: translateY(0);
+      box-shadow:
+        0 3px 12px rgba(220, 39, 67, 0.4),
+        inset 0 1px 0 rgba(255,255,255,0.2);
+    }
+
+    /* ============ STATUS ============ */
+    .status {
+      margin-top: 12px;
+      padding: 10px 13px;
+      background: rgba(30, 41, 59, 0.7);
+      border: 1px solid rgba(51, 65, 85, 0.6);
+      border-radius: 9px;
+      font-size: 11px;
+      color: #94a3b8;
+      text-align: center;
+      letter-spacing: 0.3px;
+      transition: all 0.3s ease;
+      font-weight: 600;
+    }
+
+    .status.success {
+      color: #4ade80;
+      background: linear-gradient(135deg, rgba(15, 46, 30, 0.9), rgba(20, 60, 40, 0.9));
+      border-color: rgba(74, 222, 128, 0.4);
+      box-shadow: 0 0 15px rgba(74, 222, 128, 0.15);
+    }
+
+    .status.error {
+      color: #f87171;
+      background: linear-gradient(135deg, rgba(46, 15, 15, 0.9), rgba(60, 20, 20, 0.9));
+      border-color: rgba(248, 113, 113, 0.4);
+      box-shadow: 0 0 15px rgba(248, 113, 113, 0.15);
+    }
+
+    /* ============ SUCCESS PANEL ============ */
+    .success-panel {
+      display: none;
+      padding: 14px;
+      background: linear-gradient(135deg, rgba(15, 46, 30, 0.95), rgba(10, 30, 20, 0.95));
+      border: 1.5px solid rgba(22, 163, 74, 0.6);
+      border-radius: 12px;
+      margin-top: 12px;
+      box-shadow:
+        0 8px 25px rgba(0,0,0,0.3),
+        0 0 30px rgba(22, 163, 74, 0.15);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .success-panel::before {
+      content: '';
+      position: absolute;
+      top: -50%; left: -50%;
+      width: 200%; height: 200%;
+      background: radial-gradient(circle, rgba(74, 222, 128, 0.08) 0%, transparent 60%);
+      animation: pulse 3s infinite;
+      pointer-events: none;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 0.5; }
+      50% { opacity: 1; }
+    }
+
+    .success-panel.show { display: block; animation: slideDown 0.4s ease; }
+
+    @keyframes slideDown {
+      from { opacity: 0; transform: translateY(-10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .success-panel h3 {
+      font-size: 12px;
+      color: #4ade80;
+      text-align: center;
+      margin-bottom: 10px;
+      font-weight: 900;
+      letter-spacing: 1.2px;
+      text-shadow: 0 0 10px rgba(74, 222, 128, 0.4);
+      position: relative;
+      z-index: 1;
+    }
+
+    .success-panel .count {
+      text-align: center;
+      font-size: 10px;
+      color: #86efac;
+      margin-bottom: 10px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .info-note {
+      font-size: 9px;
+      color: #64748b;
+      text-align: center;
+      padding: 7px 10px;
+      margin-bottom: 9px;
+      background: rgba(10, 14, 26, 0.8);
+      border-radius: 7px;
+      border: 1px solid rgba(51, 65, 85, 0.4);
+      letter-spacing: 0.3px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .success-list {
+      max-height: 150px;
+      overflow-y: auto;
+      background: rgba(10, 14, 26, 0.9);
+      border: 1px solid rgba(22, 163, 74, 0.25);
+      border-radius: 8px;
+      padding: 9px;
+      margin-bottom: 9px;
+      font-family: 'Consolas', 'Monaco', monospace;
+      font-size: 10px;
+      line-height: 1.7;
+      color: #a7f3d0;
+      position: relative;
+      z-index: 1;
+    }
+
+    .success-list::-webkit-scrollbar { width: 6px; }
+    .success-list::-webkit-scrollbar-track { background: transparent; }
+    .success-list::-webkit-scrollbar-thumb {
+      background: rgba(74, 222, 128, 0.4);
+      border-radius: 3px;
+    }
+    .success-list::-webkit-scrollbar-thumb:hover { background: rgba(74, 222, 128, 0.6); }
+
+    .success-list div {
+      padding: 4px 6px;
+      border-bottom: 1px solid rgba(30, 41, 59, 0.8);
+      border-radius: 4px;
+      transition: background 0.2s ease;
+    }
+
+    .success-list div:hover { background: rgba(22, 163, 74, 0.1); }
+    .success-list div:last-child { border-bottom: none; }
+
+    /* ============ BUTTONS ============ */
+    .copy-btn {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #16a34a 0%, #22c55e 100%);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 900;
+      cursor: pointer;
+      margin-bottom: 7px;
+      letter-spacing: 1.2px;
+      box-shadow:
+        0 5px 16px rgba(22, 163, 74, 0.4),
+        inset 0 1px 0 rgba(255,255,255,0.25);
+      transition: all 0.25s ease;
+      position: relative;
+      z-index: 1;
+      text-transform: uppercase;
+    }
+
+    .copy-btn:hover {
+      transform: translateY(-2px);
+      box-shadow:
+        0 8px 22px rgba(22, 163, 74, 0.55),
+        inset 0 1px 0 rgba(255,255,255,0.3);
+    }
+
+    .copy-btn:active { transform: translateY(0); }
+    .copy-btn.copied { background: linear-gradient(135deg, #22c55e, #4ade80); }
+
+    .reset-btn {
+      width: 100%;
+      padding: 9px;
+      border: 1.5px solid rgba(51, 65, 85, 0.8);
+      border-radius: 9px;
+      background: rgba(30, 41, 59, 0.5);
+      color: #94a3b8;
+      font-size: 10px;
+      cursor: pointer;
+      letter-spacing: 0.8px;
+      font-weight: 700;
+      transition: all 0.25s ease;
+      position: relative;
+      z-index: 1;
+      text-transform: uppercase;
+    }
+
+    .reset-btn:hover {
+      background: rgba(30, 41, 59, 0.95);
+      color: #f87171;
+      border-color: rgba(248, 113, 113, 0.5);
+      box-shadow: 0 0 15px rgba(248, 113, 113, 0.15);
+    }
+
+    /* ============ FOOTER ============ */
+    .footer {
+      text-align: center;
+      padding: 10px;
+      font-size: 9px;
+      color: #475569;
+      border-top: 1px solid rgba(51, 65, 85, 0.5);
+      letter-spacing: 1px;
+      background: rgba(10, 14, 26, 0.5);
+    }
+
+    .footer b {
+      background: linear-gradient(135deg, #f09433, #dc2743, #bc1888);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      font-weight: 900;
+      letter-spacing: 1.5px;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>🔥 ARAFAT INSTA AUTO 🔥</h1>
+    <p>v9.0 — COOKIE SAVER</p>
+  </div>
+
+  <div class="body">
+    <!-- Email List -->
+    <div class="field-group">
+      <div class="field-label">Email List (line by line)</div>
+      <textarea id="emailList" placeholder="user1@example.com&#10;user2@example.com&#10;user3@example.com"></textarea>
+    </div>
+
+    <!-- Password -->
+    <div class="field-group">
+      <div class="field-label">Password (one for all)</div>
+      <input type="text" id="passwordInput" placeholder="Enter password">
+    </div>
+
+    <div class="stats">
+      <div>Emails: <b id="emailCount">0</b></div>
+      <div>v9.0</div>
+    </div>
+
+    <button class="start-btn" id="startBtn">🚀 START PROCESS</button>
+
+    <div class="status" id="statusMsg">Ready to start</div>
+
+    <div class="success-panel" id="successPanel">
+      <h3>🎉 SUCCESSFUL ALL ACCOUNT 🎉</h3>
+      <div class="count" id="successCountText">Total: 0</div>
+      <div class="info-note">
+        Format: username → password → fullcookie → email
+      </div>
+      <div class="success-list" id="successList"></div>
+      <button class="copy-btn" id="copyBtn">📋 COPY ALL</button>
+      <button class="reset-btn" id="resetBtn">🗑️ Clear & Reset</button>
+    </div>
+  </div>
+
+  <div class="footer">Powered by <b>ARAFAT</b></div>
+  <script src="popup.js"></script>
+</body>
+</html>

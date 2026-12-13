@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="tag_ui_motion_applied" type="id" />
+    <item name="tag_screen_share_hooked" type="id" />
+</resources>

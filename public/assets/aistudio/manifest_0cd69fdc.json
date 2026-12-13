@@ -1,0 +1,37 @@
+{
+  "manifest_version": 3,
+  "name": "ARAFAT INSTA AUTO",
+  "version": "8.0",
+  "description": "Instagram Auto Login - No Delay",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage",
+    "cookies",
+    "browsingData",
+    "tabs"
+  ],
+  "host_permissions": [
+    "*://*.instagram.com/*",
+    "*://*.facebook.com/*",
+    "*://*.meta.com/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "ARAFAT INSTA AUTO"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*.instagram.com/*",
+        "*://*.facebook.com/*",
+        "*://*.meta.com/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

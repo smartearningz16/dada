@@ -1,0 +1,125 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+    alias(libs.plugins.secrets)
+}
+
+android {
+    namespace 'com.my.apk'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.my.apk"
+        minSdk 24
+        targetSdk 34
+        versionCode 8
+        versionName "2.0"
+        
+        // ডেক্স সাইজ বড় হলেও যাতে কোনো এরর না আসে
+        multiDexEnabled true
+
+        // অপ্রয়োজনীয় ৮০+ গ্লোবাল অনুবাদ ট্রিম করে সাইজ কমানো
+        resConfigs "en", "bn"
+        buildConfigField "String", "APP_EDITION", "\"ALL\""
+        manifestPlaceholders = [
+            appLabel: "SMART EARNING Z",
+            appIcon: "@mipmap/ic_launcher",
+            appRoundIcon: "@mipmap/ic_launcher_round",
+            usesCleartext: "false",
+            netSecConfig: "@xml/network_security_config"
+        ]
+    }
+
+    signingConfigs {
+        debugConfig {
+            storeFile file("${rootDir}/debug.keystore")
+            storePassword "android"
+            keyAlias "androiddebugkey"
+            keyPassword "android"
+        }
+    }
+
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.debugConfig
+        }
+        release {
+            signingConfig signingConfigs.debugConfig
+            minifyEnabled true
+            shrinkResources false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+    
+    // মিউজিক (.webm) ও ব্যাকগ্রাউন্ড ভিডিও (.mp4) ফাইল যাতে কম্প্রেস না হয়ে ঠিকমতো চলে
+    aaptOptions {
+        noCompress "webm", "mp4"
+    }
+
+    packagingOptions {
+        resources {
+            excludes += [
+                'META-INF/DEPENDENCIES',
+                'META-INF/LICENSE',
+                'META-INF/LICENSE.txt',
+                'META-INF/license.txt',
+                'META-INF/NOTICE',
+                'META-INF/NOTICE.txt',
+                'META-INF/notice.txt',
+                'META-INF/ASL2.0',
+                'META-INF/*.kotlin_module',
+                'META-INF/**/*.version',
+                '**/*.proto'
+            ]
+        }
+    }
+
+    lintOptions {
+        checkReleaseBuilds false
+        abortOnError false
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+    kotlinOptions {
+        jvmTarget = '1.8'
+    }
+    buildFeatures {
+        buildConfig true
+    }
+
+    secrets {
+        propertiesFileName = ".env"
+        defaultPropertiesFileName = ".env.example"
+    }
+}
+
+dependencies {
+    implementation 'androidx.appcompat:appcompat:1.6.1'
+    implementation 'androidx.core:core-ktx:1.12.0'
+    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+    
+    // ফুল ক্রোমিয়াম ও প্রক্সি ফিচারের জন্য লেটেস্ট WebKit ও Custom Tabs লাইব্রেরি
+    implementation 'androidx.webkit:webkit:1.10.0'
+    implementation 'androidx.browser:browser:1.8.0'
+    
+    // মাল্টিডেক্স সাপোর্ট
+    implementation 'androidx.multidex:multidex:2.0.1'
+
+    // Firebase Firestore, Auth & Google Sign-In (Credential Manager)
+    implementation platform(libs.firebase.bom)
+    implementation libs.firebase.firestore
+    implementation libs.firebase.auth
+    implementation libs.firebase.ai
+    implementation libs.firebase.appcheck.recaptcha
+    implementation libs.firebase.appcheck.debug
+    implementation libs.androidx.credentials
+    implementation libs.androidx.credentials.play.services
+    implementation libs.googleid
+    implementation libs.kotlinx.coroutines.android
+    implementation libs.kotlinx.coroutines.play.services
+    implementation libs.androidx.lifecycle.runtime.ktx
+    implementation libs.androidx.lifecycle.viewmodel.ktx
+}

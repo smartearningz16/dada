@@ -1,0 +1,30 @@
+{
+  "manifest_version": 3,
+  "name": "Meta 2FA Auth App Auto Setup",
+  "version": "1.0",
+  "description": "Automate 2FA Setup using Authentication App on Meta Accounts Center",
+  "permissions": [
+    "activeTab",
+    "storage",
+    "tabs",
+    "cookies",
+    "browsingData"
+  ],
+  "host_permissions": ["<all_urls>"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*.accountscenter.meta.com/*",
+        "*://*.facebook.com/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_end"
+    }
+  ]
+}
